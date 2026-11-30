@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/tipsyn-banner.png" alt="Tipsyn - Aplikasi Integrasi Intermoda Jakarta" width="100%">
+  <img src="docs/assets/Tipisyn-banner.png" alt="Tipisyn - Aplikasi Integrasi Intermoda Jakarta" width="100%">
 </p>
 
-<h1 align="center">Tipsyn</h1>
+<h1 align="center">Tipisyn</h1>
 
 <p align="center">
   <strong>Status: Closed Beta (Uji Coba Terbatas) · Rilis Publik v1.0 Coming Soon</strong>
@@ -24,15 +24,15 @@
 
 > **Catatan Tahap Closed Beta (Coming Soon)**
 >
-> Tipsyn saat ini masih berada dalam tahap uji coba terbatas (**Closed Beta**) sambil menyelesaikan penyempurnaan fitur, akurasi pelacakan, dan stabilitas mode offline bersama para penguji awal. Rilis publik dan pembukaan repositori penuh untuk versi `v1.0` akan hadir segera setelah tahap evaluasi ini rampung.
+> Tipisyn saat ini masih berada dalam tahap uji coba terbatas (**Closed Beta**) sambil menyelesaikan penyempurnaan fitur, akurasi pelacakan, dan stabilitas mode offline bersama para penguji awal. Rilis publik dan pembukaan repositori penuh untuk versi `v1.0` akan hadir segera setelah tahap evaluasi ini rampung.
 >
-> Ingin ikut mencoba aplikasi Android dan Web Dashboard lebih awal? Silakan ajukan pendaftaran melalui [halaman Closed Beta Tipsyn](https://tipisyn.netlify.app/daftar) memakai akun Google Anda.
+> Ingin ikut mencoba aplikasi Android dan Web Dashboard lebih awal? Silakan ajukan pendaftaran melalui [halaman Closed Beta Tipisyn](https://tipisyn.netlify.app/daftar) memakai akun Google Anda.
 
 ---
 
 ## Ringkasan proyek
 
-Tipsyn menyatukan jaringan Transjakarta, KRL Commuter Line, MRT Jakarta, LRT Jakarta, LRT Jabodebek, dan rute shuttle komunitas dalam satu peta navigasi. Aplikasi Android-nya dibangun secara native memakai Kotlin, Jetpack Compose, peta vektor MapLibre, serta mesin rute multi-moda berbasis Rust agar pencarian rute berjalan cepat di perangkat.
+Tipisyn **(atau Tipsyn)** merupakan aplikasi yang menyatukan jaringan transportasi intermoda dalam satu peta navigasi. Aplikasi ini tersedia dalam versi web berbasis HTML, JavaScript, dan Python, serta versi Android yang dibangun secara native memakai Kotlin, Jetpack Compose, peta vektor MapLibre, dan mesin rute multi-moda berbasis Rust agar pencarian rute berjalan cepat langsung di perangkat.
 
 Pengguna bisa memilih dua profil antarmuka sejak awal dan menggantinya kapan saja lewat Pengaturan:
 
@@ -81,7 +81,7 @@ Shuttle Dashboard memisahkan kolom **Operator Resmi** dan **Fanmade** lengkap de
 
 | Web Dashboard &amp; Perencana | Simulasi 3D &amp; 11 Karoseri Bus |
 | :---: | :---: |
-| <img src="docs/assets/showcase/web_1_dashboard.webp" alt="Web Dashboard Tipsyn" width="420"> | <img src="docs/assets/showcase/web_3_obu3d.webp" alt="Simulasi 3D OBU Tipsyn" width="420"> |
+| <img src="docs/assets/showcase/web_1_dashboard.webp" alt="Web Dashboard Tipisyn" width="420"> | <img src="docs/assets/showcase/web_3_obu3d.webp" alt="Simulasi 3D OBU Tipisyn" width="420"> |
 
 | Layar PIDS 16:9 / 21:9 / Portrait | Jelajah Koridor &amp; Shuttle Dashboard |
 | :---: | :---: |
@@ -107,12 +107,12 @@ Beberapa hal yang sedang dirapikan selama tahap Closed Beta sebelum kode sumber 
 
 ## Sumber data dan atribusi
 
-Tipsyn adalah proyek independen komunitas dan **bukan aplikasi resmi** PT Transportasi Jakarta, PT KAI Commuter, MRT Jakarta, LRT Jakarta, maupun LRT Jabodebek. Data peta dan transportasi tetap tunduk pada lisensi masing-masing penyedia:
+Tipisyn adalah proyek independen komunitas dan **bukan aplikasi resmi** PT Transportasi Jakarta, PT KAI Commuter, MRT Jakarta, LRT Jakarta, maupun LRT Jabodebek. Data peta dan transportasi tetap tunduk pada lisensi masing-masing penyedia:
 
 - **OpenStreetMap**: geometri jaringan rel, jalan, dan bangunan ([ODbL](https://opendatacommons.org/licenses/odbl/)).
-- **PPID Transjakarta (GTFS)**: daftar rute, halte, dan lintasan resmi Transjakarta.
+- **PPID Transjakarta (GTFS)**: daftar rute, halte, dan lintasan resmi Transjakarta ([CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - **Open-KRL**: referensi jadwal dan stasiun KRL Commuter Line ([CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- **168Railway**: sumber telemetri posisi kendaraan realtime untuk tampilan pelacakan live.
+- ([**168Railway**](https://168railway.com/)): sumber telemetri posisi kendaraan realtime untuk tampilan pelacakan live.
 - **CARTO / Leaflet / MapLibre**: penyedia peta dasar vektor dan raster.
 
 Dibuat oleh **Indeed** (2025-2026).
