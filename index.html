@@ -3135,14 +3135,9 @@
           }
         } catch (e) {}
 
-        const seen = new Set();
-        const merged = [];
-        for (const it of [...ghItems, ...localItems]) {
-          const k = String(it.version || "").trim().toLowerCase().replace(/^v/, "");
-          if (!k || seen.has(k)) continue;
-          seen.add(k);
-          merged.push(it);
-        }
+        // Jika GitHub Releases berhasil dimuat, jadikan GitHub sebagai sumber tunggal agar isi 1:1 dengan repo.
+        // Fallback ke changelog.json hanya dipakai saat GitHub tidak bisa diakses atau belum ada rilis.
+        const merged = ghOk ? [...ghItems] : [...localItems];
         merged.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
         if (note) {
