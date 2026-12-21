@@ -1,0 +1,45 @@
+[
+  {
+    "version": "5.0.0-beta",
+    "title": "Tema Operator Lokal, PIDS 4:3, dan Perbaikan 21:9",
+    "date": "2026-12-21",
+    "tag": "beta",
+    "summary": "Update tampilan PIDS buat layar 4:3 dan 21:9, tiga tema operator baru, plus perbaikan unggah Video-Self di Android.",
+    "changes": [
+      "Nambah tiga tema baru: Tangerang Ayo, Trans Semarang, dan BisKita Trans Pakuan. Desain latarnya sekarang masih sementara pakai AI, nanti bakal diganti dengan ilustrasi buatan tangan.",
+      "Nambah tata letak PIDS 4:3 buat monitor bus ukuran klasik.",
+      "Rapihin tampilan PIDS 21:9 biar lebih pas di unit yang pakai monitor layar lebar (widescreen).",
+      "Benerin unggah Video-Self di Android supaya video langsung tersimpan di penyimpanan HP, bukan nyasar ke server."
+    ],
+    "url": "https://github.com/DAWAEEEE124/tipisyn/releases"
+  },
+  {
+    "version": "4.0.0",
+    "title": "Simulasi OBU 3D, Announcer Kereta, Rute Baru, dan Galeri Livery",
+    "date": "2026-12-10",
+    "tag": "release",
+    "summary": "Update ini nambah beberapa moda transportasi baru, pilihan tampilan, dan benerin bug di pelacakan GPS.",
+    "changes": [
+      "Nambah simulasi OBU Mode yang sekarang juga ada versi 3D-nya.",
+      "Nambah audio announcer LRTJ buat LRT Jakarta dan LRT Jabodebek pakai AI Trigger.",
+      "Nambah rute KRL, LRTJ, KRL Bandara, dan MRT Jakarta.",
+      "Nambah fitur Gallery buat koleksi livery khusus.",
+      "Nambah opsi tampilan Liquid Glass buat yang merasa spek perangkatnya mempan.",
+      "Benerin bug di pelacakan GPS."
+    ],
+    "url": "https://github.com/DAWAEEEE124/tipisyn/releases"
+  },
+  {
+    "version": "3.6.0",
+    "title": "Fondasi Dashboard v2 dan Aplikasi Android Native",
+    "date": "2026-11-28",
+    "tag": "release",
+    "summary": "Pemisahan arsitektur inti Tipsyn dengan aplikasi Android Native dan sinkronisasi antarperangkat berbasis room.",
+    "changes": [
+      "Sinkronisasi real-time SSE plus polling cadangan per kode room.",
+      "Pemisahan penyimpanan Video-Self lokal di perangkat dari server utama.",
+      "Peningkatan kestabilan announcer dan tampilan halte."
+    ],
+    "url": "https://github.com/DAWAEEEE124/tipisyn/releases"
+  }
+]

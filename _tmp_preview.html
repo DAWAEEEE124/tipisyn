@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    document.documentElement.classList.add("js");
+    try {
+      var savedScheme = localStorage.getItem("tipsyn-beta-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
+    } catch (e) {}
+  </script>
+  <title>Tipsyn: Pemetaan Terintegrasi, Tracker OBU, &amp; PIDS Jakarta</title>
+  <meta name="description" content="Peta terintegrasi Transjakarta, KRL, MRT, LRT, Tracker OBU komunitas, simulasi PIDS, dan Shuttle Dashboard untuk Android dan Web.">
+  <link rel="icon" type="image/png" href="assets/Icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="demo/tipsyn-ui-stage.css">
+  <script src="config.js"></script>
+  <script src="gtfs-stops.js"></script>
+  <style>/* Hallmark: neo-brutalist-m3e-transit-v3, warm cream #FFF8EC / ink charcoal #121417, Transjakarta blue #0057B8 & yellow #FFD23F, Helium-inspired unified showcase + Three.js 3D transit diorama + offline GTFS/rail demo */
+    :root {
+      color-scheme: light dark;
+
+      --bg-canvas: light-dark(#FFF8EC, #121417);
+      --bg-surface: light-dark(#FFFDF8, #1B1F25);
+      --bg-surface-2: light-dark(#F3EBDD, #252A32);
+      --bg-topbar: light-dark(rgba(255, 248, 236, 0.96), rgba(18, 20, 23, 0.96));
+      --bg-grid-dot: light-dark(rgba(17, 17, 17, 0.10), rgba(242, 237, 227, 0.08));
+
+      --ink: light-dark(#111111, #F2EDE3);
+      --ink-muted: light-dark(#564E44, #ADA69A);
+      --border-ink: light-dark(#111111, #3D4554);
+      --shadow-ink: light-dark(#111111, #000000);
+
+      --accent: light-dark(#0057B8, #5AA2FF);
+      --accent-hover: light-dark(#004494, #7CB8FF);
+      --accent-on: light-dark(#FFFDF8, #091323);
+      --accent-soft: light-dark(#D6E4FF, #162B4D);
+
+      --yellow: #FFD23F;
+      --yellow-hover: #F2C01E;
+      --yellow-ink: #111111;
+
+      --green: #15803D;
+      --green-soft: light-dark(#DCFCE7, #123320);
+
+      --hw-metal-1: #2C3340;
+      --hw-metal-2: #141820;
+      --hw-bezel: #0A0C10;
+      --hw-base-top: #CFD5DE;
+      --hw-base-side: #8D96A5;
+      --hw-keys: #1C2029;
+      --hw-titanium: #B8C0CC;
+      --hw-titanium-dark: #454E5E;
+      --hw-floor-shadow: light-dark(rgba(17, 17, 17, 0.26), rgba(0, 0, 0, 0.65));
+
+      --sim-bg: #0F141D;
+      --sim-card: rgba(23, 29, 39, 0.92);
+      --sim-card-border: rgba(242, 237, 227, 0.16);
+      --sim-ink: #F2EDE3;
+      --sim-muted: #9BA5B5;
+      --sim-road: rgba(242, 237, 227, 0.08);
+      --sim-k1: #B91C1C;
+      --sim-k6: #15803D;
+      --sim-k9: #0F766E;
+      --sim-mrt: #0057B8;
+      --sim-lrt: #C2410C;
+      --sim-krl: #D97706;
+
+      --scrim: rgba(11, 14, 21, 0.82);
+      --cta-bg: light-dark(#0057B8, #192E4F);
+      --cta-ink: #FFFDF8;
+      --cta-sub: #DCEAFF;
+
+      --radius-pill: 999px;
+      --radius-card: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+
+      --bw: 2.5px;
+      --sh-sm: 3px 3px 0 var(--shadow-ink);
+      --sh-md: 5px 5px 0 var(--shadow-ink);
+      --sh-lg: 7px 7px 0 var(--shadow-ink);
+
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-transit: "PT Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    .theme-toggle .when-light { display: inline-flex; align-items: center; gap: 4px; }
+    .theme-toggle .when-dark { display: none; align-items: center; gap: 4px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-light { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-dark { display: inline-flex; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-light { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-dark { display: inline-flex; }
+
+    .logo-dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .logo-light { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .logo-dark { display: block; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .logo-light { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .logo-dark { display: block; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      overflow-x: clip;
+      scrollbar-color: var(--border-ink) var(--bg-surface-2);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+
+    body {
+      margin: 0;
+      overflow-x: clip;
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.56;
+      caret-color: var(--accent);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--yellow); color: var(--yellow-ink); }
+    img { display: block; max-width: 100%; }
+    button, input { font: inherit; color: inherit; }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    a { color: var(--accent); text-decoration: none; text-underline-offset: 0.2em; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+
+    .container {
+      width: min(1160px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* =====================================================================
+       Topbar (Quiet Chrome)
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-topbar);
+      border-bottom: var(--bw) solid var(--border-ink);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none !important;
+      flex-shrink: 0;
+    }
+    .nav-brand img { height: 24px; width: auto; }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 24px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .nav-links a { color: var(--ink); padding: 4px 0; }
+    .nav-links a:hover { color: var(--accent); text-decoration: none; }
+    @media (min-width: 820px) { .nav-links { display: flex; } }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lang-seg {
+      display: inline-flex;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface);
+      overflow: hidden;
+      box-shadow: 2px 2px 0 var(--shadow-ink);
+    }
+    .lang-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 4px 8px;
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .lang-seg button[aria-pressed="true"] { background: var(--yellow); color: var(--yellow-ink); }
+
+    /* Tactile Neo-Brutalist Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: var(--radius-pill);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      color: var(--ink);
+      font-size: 14.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      text-decoration: none !important;
+      box-shadow: var(--sh-sm);
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s var(--ease-spring), box-shadow 0.14s var(--ease-spring);
+    }
+    .btn:hover { background: var(--bg-surface-2); }
+    @media (prefers-reduced-motion: no-preference) {
+      .btn:hover { transform: translate(-1.5px, -1.5px); box-shadow: var(--sh-md); }
+      .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--shadow-ink); }
+    }
+    .btn.is-primary { background: var(--accent); color: var(--accent-on); }
+    .btn.is-primary:hover { background: var(--accent-hover); }
+    .btn.is-yellow { background: var(--yellow); color: var(--yellow-ink); }
+    .btn.is-yellow:hover { background: var(--yellow-hover); }
+    .btn.is-lg { min-height: 48px; padding: 0 24px; font-size: 15.5px; }
+    .btn.is-sm { min-height: 36px; padding: 0 12px; font-size: 13px; box-shadow: 2px 2px 0 var(--shadow-ink); }
+
+    @media (max-width: 520px) {
+      .topbar-inner { gap: 8px; }
+      .nav-brand img { height: 20px; }
+      .nav-actions { gap: 6px; }
+      .nav-actions .theme-toggle [data-i18n] { display: none; }
+      .nav-actions .btn.is-sm { padding: 0 10px; font-size: 12px; min-height: 34px; }
+      .lang-seg button { padding: 4px 6px; font-size: 11px; }
+    }
+
+    /* =====================================================================
+       Band 1: Hero (Helium-inspired Asymmetric Split + 3D Morphing Hardware)
+       ===================================================================== */
+    .hero {
+      padding: 40px 0 48px;
+      background-image: radial-gradient(var(--bg-grid-dot) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      border-bottom: var(--bw) solid var(--border-ink);
+    }
+    @media (min-width: 960px) { .hero { padding: 52px 0 60px; } }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
+    }
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+        gap: 44px;
+      }
+    }
+
+    .hero-prefix {
+      margin: 0 0 8px;
+      font-size: clamp(1.2rem, 2vw, 1.55rem);
+      font-weight: 700;
+      line-height: 1.24;
+      color: var(--ink-muted);
+      letter-spacing: -0.015em;
+    }
+
+    .hero-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      min-height: 1.32em;
+      font-size: clamp(2.2rem, 4.3vw, 3.65rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.032em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .dest-text {
+      display: inline;
+      padding: 4px 12px;
+      border-radius: var(--radius-md);
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      border: var(--bw) solid var(--border-ink);
+      box-shadow: var(--sh-sm);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .dest-caret {
+      display: inline-block;
+      width: 5px;
+      height: 0.92em;
+      margin-left: 8px;
+      border-radius: 3px;
+      background: var(--accent);
+      vertical-align: -0.08em;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .dest-caret { animation: caret-blink 0.95s steps(2, start) infinite; }
+    }
+    @keyframes caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .gtfs-inline {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .corridor-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 2px solid var(--border-ink);
+      background: var(--accent);
+      color: var(--accent-on);
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dist-text {
+      font-family: var(--font-transit);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+
+    .loc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .loc-btn:hover { background: var(--yellow); color: var(--yellow-ink); }
+    .loc-btn.is-active { background: var(--green-soft); }
+
+    .radius-seg {
+      display: inline-flex;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+    .radius-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 4px 8px;
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .radius-seg button[aria-pressed="true"] { background: var(--yellow); color: var(--yellow-ink); }
+
+    .hero-lead {
+      margin: 20px 0 24px;
+      color: var(--ink-muted);
+      font-size: 16.5px;
+      max-width: 44ch;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hero-quiet-link {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 8px 4px;
+    }
+
+    /* Seamless True-3D Morphing Laptop <-> Smartphone (No bounding box) */
+    .stage-arena {
+      position: relative;
+      width: 100%;
+      height: 392px;
+      perspective: 1600px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    @media (min-width: 960px) { .stage-arena { height: 448px; } }
+
+    .stage-floor-shadow {
+      position: absolute;
+      bottom: 18px;
+      width: 66%;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--hw-floor-shadow);
+      filter: blur(18px);
+      transform: scaleX(var(--shadow-sx, 1)) scaleY(var(--shadow-sy, 1));
+      opacity: var(--shadow-op, 0.88);
+      transition: width 0.85s var(--ease-spring);
+      pointer-events: none;
+    }
+    html.js .stage-arena[data-device="phone"] .stage-floor-shadow { width: 34%; }
+
+    .stage-rig {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transform-style: preserve-3d;
+      transform: translate3d(0, var(--bob-y, 0px), 0) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    }
+
+    .hw-laptop {
+      position: absolute;
+      width: min(510px, 94%);
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transform: rotateY(-10deg) rotateX(5.5deg) translateZ(0px) scale(1);
+      z-index: 2;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .hw-laptop, .hw-phone { transition: transform 0.92s var(--ease-spring), opacity 0.46s ease; }
+    }
+    html.js .stage-arena[data-device="phone"] .hw-laptop {
+      transform: rotateY(-88deg) rotateX(11deg) translateZ(-64px) scale(0.76);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    @media (max-width: 520px) {
+      .hw-laptop { width: min(326px, 88%); }
+      .laptop-base-3d { margin: 0 -10px 0; }
+    }
+
+    .laptop-lid-3d {
+      position: relative;
+      padding: 12px;
+      border-radius: 16px 16px 6px 6px;
+      background: var(--hw-bezel);
+      border: 2.5px solid var(--hw-metal-1);
+      box-shadow: inset 0 1px 0 var(--hw-titanium-dark);
+      transform-style: preserve-3d;
+    }
+    .laptop-lid-3d::before {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 18px 18px 8px 8px;
+      background: var(--hw-metal-1);
+      transform: translateZ(-7px) translateX(4px) translateY(3px);
+      pointer-events: none;
+    }
+    .laptop-cam {
+      width: 6px;
+      height: 6px;
+      border-radius: 4px;
+      background: var(--hw-metal-1);
+      margin: 0 auto 8px;
+      position: relative;
+    }
+    .laptop-cam::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 1px;
+      width: 4px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--green);
+    }
+    .laptop-screen {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--sim-bg);
+    }
+    .laptop-base-3d {
+      position: relative;
+      height: 22px;
+      margin: 0 -18px 0;
+      border-radius: 4px 4px 14px 14px;
+      background: linear-gradient(180deg, var(--hw-base-top) 0%, var(--hw-base-side) 100%);
+      border: 2px solid var(--border-ink);
+      transform: perspective(600px) rotateX(22deg);
+      transform-origin: top center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 4px;
+      gap: 4px;
+    }
+    .laptop-keys-strip { width: 82%; height: 5px; border-radius: 3px; background: var(--hw-keys); opacity: 0.72; }
+    .laptop-lip { width: 68px; height: 4px; border-radius: 0 0 6px 6px; background: var(--hw-metal-1); opacity: 0.45; }
+
+    .hw-phone {
+      position: absolute;
+      width: 218px;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transform: rotateY(11deg) rotateX(4.5deg) translateZ(0px) scale(1);
+      z-index: 2;
+    }
+    html.js .stage-arena[data-device="laptop"] .hw-phone {
+      transform: rotateY(88deg) rotateX(-9deg) translateZ(-64px) scale(0.76);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .phone-chassis {
+      position: relative;
+      padding: 8px;
+      border-radius: 32px;
+      background: var(--hw-bezel);
+      border: 3.5px solid var(--hw-titanium);
+      box-shadow: inset 0 0 0 1.5px var(--hw-titanium-dark);
+      transform-style: preserve-3d;
+    }
+    .phone-chassis::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 35px;
+      background: var(--hw-titanium-dark);
+      transform: translateZ(-7px) translateX(-4px) translateY(3px);
+      pointer-events: none;
+    }
+    .phone-screen {
+      position: relative;
+      aspect-ratio: 9 / 19.2;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--sim-bg);
+    }
+    .phone-punch {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 6px;
+      background: var(--hw-bezel);
+      border: 1.5px solid var(--hw-metal-1);
+      z-index: 8;
+    }
+    .phone-homebar {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 64px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--sim-ink);
+      opacity: 0.72;
+      z-index: 8;
+    }
+    .screen-gloss {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--gloss-x, 28%) var(--gloss-y, 20%), rgba(255, 253, 248, 0.20) 0%, rgba(255, 253, 248, 0.04) 34%, rgba(255, 253, 248, 0) 64%);
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    /* Live Mini Tipsyn UI inside Hero Devices */
+    .sim-canvas { position: absolute; inset: 0; background: var(--sim-bg); color: var(--sim-ink); overflow: hidden; }
+    .sim-svg-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .sim-web-top {
+      position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 10px; border-radius: 10px; background: var(--sim-card);
+      border: 1.5px solid var(--sim-card-border); font-size: 10px; font-weight: 800;
+    }
+    .sim-pill-y { padding: 2px 8px; border-radius: 8px; background: var(--yellow); color: var(--yellow-ink); font-family: var(--font-transit); font-size: 9.5px; font-weight: 700; }
+    .sim-pill-d { padding: 2px 8px; border-radius: 8px; background: var(--hw-metal-2); color: var(--sim-ink); border: 1px solid var(--sim-card-border); font-family: var(--font-transit); font-size: 9.5px; font-weight: 700; }
+    .sim-web-sidebar {
+      position: absolute; top: 40px; left: 8px; bottom: 8px; width: 41%; z-index: 4;
+      padding: 10px; border-radius: 10px; background: var(--sim-card); border: 1.5px solid var(--sim-card-border);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .sim-field-box {
+      padding: 4px 8px; border-radius: 8px; background: var(--hw-metal-2); border: 1px solid var(--sim-card-border);
+      font-size: 9.5px; font-weight: 700; display: flex; align-items: center; gap: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sim-dot-g { width: 7px; height: 7px; border-radius: 4px; background: var(--sim-k6); flex: 0 0 auto; }
+    .sim-dot-r { width: 7px; height: 7px; border-radius: 4px; background: var(--sim-k1); flex: 0 0 auto; }
+    .sim-route-card { padding: 8px; border-radius: 10px; background: var(--hw-metal-2); border: 1.5px solid var(--accent); display: flex; flex-direction: column; gap: 4px; }
+    .sim-route-row { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 800; }
+    .sim-badges { display: flex; align-items: center; gap: 4px; }
+    .sim-b-k1 { padding: 0 6px; border-radius: 4px; background: var(--sim-k1); color: #FFF; font-family: var(--font-transit); font-size: 9px; font-weight: 700; }
+    .sim-b-mrt { padding: 0 6px; border-radius: 4px; background: var(--sim-mrt); color: #FFF; font-family: var(--font-transit); font-size: 9px; font-weight: 700; }
+    .sim-eta { color: var(--yellow); font-family: var(--font-transit); font-variant-numeric: tabular-nums; }
+    .sim-meta-line { font-size: 8.5px; color: var(--sim-muted); }
+    .sim-app-top {
+      position: absolute; top: 24px; left: 8px; right: 8px; z-index: 4;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 8px; border-radius: 10px; background: var(--sim-card);
+      border: 1.5px solid var(--sim-card-border); font-size: 10px; font-weight: 800;
+    }
+    .sim-app-sheet {
+      position: absolute; left: 8px; right: 8px; bottom: 52px; z-index: 4;
+      padding: 8px; border-radius: 14px; background: var(--sim-card);
+      border: 1.5px solid var(--sim-card-border); display: flex; flex-direction: column; gap: 4px;
+    }
+    .sim-app-dock {
+      position: absolute; left: 8px; right: 8px; bottom: 16px; z-index: 5;
+      padding: 6px 8px; border-radius: 14px; background: var(--sim-card);
+      border: 1.5px solid var(--sim-card-border); display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center;
+    }
+    .sim-app-dock i { width: 16px; height: 4px; border-radius: 4px; background: var(--sim-muted); opacity: 0.4; display: block; }
+    .sim-app-dock i:first-child { background: var(--yellow); opacity: 1; }
+
+    /* =====================================================================
+       Shared Section Structure + Modern CSS Scroll-Driven Reveal
+       ===================================================================== */
+    .sec {
+      padding: 56px 0;
+      scroll-margin-top: 72px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .sec-head h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      line-height: 1.15;
+      letter-spacing: -0.028em;
+      font-weight: 800;
+      text-wrap: balance;
+    }
+    .sec-head p {
+      margin: 0;
+      color: var(--ink-muted);
+      max-width: 56ch;
+      font-size: 15.5px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes tipsyn-scroll-in {
+          from { opacity: 0.25; transform: translateY(20px); }
+          to { opacity: 1; transform: none; }
+        }
+        .scroll-card {
+          animation: tipsyn-scroll-in auto linear backwards;
+          animation-timeline: view();
+          animation-range: entry 0% entry 30%;
+        }
+      }
+    }
+
+    /* =====================================================================
+       Band 2: Unified Interactive Experience (#pengalaman)
+       Merges 5 Core Features + Live Three.js 3D Diorama + Real Proof Trigger
+       ===================================================================== */
+    .exp-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    @media (min-width: 920px) {
+      .exp-shell {
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+        gap: 24px;
+      }
+    }
+
+    .exp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .exp-item {
+      width: 100%;
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 2px 2px 0 var(--shadow-ink);
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s var(--ease-spring);
+    }
+    .exp-item:hover { background: var(--bg-surface-2); }
+    .exp-item[aria-selected="true"] {
+      background: var(--bg-surface);
+      border-color: var(--accent);
+      box-shadow: var(--sh-md);
+    }
+
+    .exp-item-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .exp-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface-2);
+      color: var(--ink);
+      font-family: var(--font-transit);
+      font-size: 12.5px;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+    .exp-item[aria-selected="true"] .exp-num {
+      background: var(--yellow);
+      color: var(--yellow-ink);
+    }
+
+    .exp-item h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      flex: 1;
+    }
+
+    .exp-tag {
+      font-family: var(--font-transit);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .exp-desc {
+      margin: 4px 0 0 40px;
+      font-size: 14px;
+      line-height: 1.54;
+      color: var(--ink-muted);
+    }
+    .exp-item[aria-selected="false"] .exp-desc { display: none; }
+
+    /* Right Unified 3D Diorama + Contextual HUD Card */
+    .exp-stage-card {
+      border-radius: var(--radius-card);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      box-shadow: var(--sh-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .exp-3d-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      background:
+        radial-gradient(circle at 50% 42%, light-dark(rgba(0, 87, 184, 0.10), rgba(90, 162, 255, 0.14)), transparent 62%),
+        radial-gradient(var(--bg-grid-dot) 1.2px, transparent 1.2px) 0 0 / 18px 18px,
+        var(--bg-surface-2);
+      overflow: hidden;
+    }
+    @media (min-width: 920px) { .exp-3d-viewport { min-height: 430px; } }
+
+    #tipsyn-3d-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+
+    .exp-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .exp-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 19, 27, 0.88);
+      border: 2px solid var(--border-ink);
+      color: #F2EDE3;
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .exp-hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22C55E;
+    }
+
+    /* Contextual Overlay Widget on the 3D Stage (PIDS / Theme Switcher) */
+    .exp-hud-widget {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 6;
+      max-width: min(290px, calc(100% - 28px));
+    }
+
+    .hud-pids-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(20, 24, 33, 0.94);
+      border: 2px solid #FFD23F;
+      color: #F2EDE3;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 4px 4px 0 #000000;
+    }
+    .hud-pids-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-transit);
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFD23F;
+    }
+    .hud-pids-stop {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .hud-pids-sub {
+      font-size: 12px;
+      color: #9BA5B5;
+    }
+
+    .hud-style-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-canvas);
+      color: var(--ink);
+      box-shadow: var(--sh-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-radius 0.24s var(--ease-spring), background-color 0.24s ease, border-color 0.24s ease;
+    }
+    .hud-style-card[data-look="liquid"] {
+      border-radius: 22px;
+      border-color: #5AA2FF;
+      background: rgba(22, 43, 77, 0.92);
+      color: #F2EDE3;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+    .hud-style-btns {
+      display: inline-flex;
+      border-radius: 8px;
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface-2);
+      overflow: hidden;
+      align-self: flex-start;
+    }
+    .hud-style-btns button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 4px 10px;
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-style-btns button[aria-pressed="true"] { background: var(--yellow); color: var(--yellow-ink); }
+
+    .exp-stage-foot {
+      padding: 12px 16px;
+      border-top: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .exp-stage-foot span { color: var(--ink-muted); font-weight: 600; }
+    .proof-links { display: flex; align-items: center; gap: 8px; }
+
+    /* =====================================================================
+       Band 3: Helium-Inspired Mode Comparison (#mode: Basic vs Advanced)
+       ===================================================================== */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    @media (min-width: 780px) {
+      .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .mode-card {
+      padding: 28px;
+      border-radius: var(--radius-card);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      box-shadow: var(--sh-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .mode-card.is-adv {
+      background: var(--bg-surface);
+      border-color: var(--accent);
+      box-shadow: var(--sh-lg);
+    }
+
+    .mode-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mode-top h3 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .mode-top p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .mode-pill {
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-surface-2);
+      color: var(--ink);
+      font-family: var(--font-transit);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mode-card.is-adv .mode-pill {
+      background: var(--yellow);
+      color: var(--yellow-ink);
+    }
+
+    .mode-list {
+      list-style: none;
+      margin: 0;
+      padding: 16px 0 0;
+      border-top: 2px dashed var(--border-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14.5px;
+    }
+    .mode-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .mode-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--border-ink);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex: 0 0 auto;
+      margin-top: 2px;
+    }
+    .mode-card.is-adv .mode-check {
+      background: var(--yellow);
+      color: var(--yellow-ink);
+    }
+
+    .mode-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* =====================================================================
+       Band 4: Interactive GTFS & Rail Timetable Demo (#demo)
+       ===================================================================== */
+    .demo-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      border-radius: var(--radius-card);
+      border: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+      box-shadow: var(--sh-lg);
+      overflow: hidden;
+    }
+    @media (min-width: 900px) {
+      .demo-shell { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
+    }
+
+    .demo-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-bottom: var(--bw) solid var(--border-ink);
+      background: var(--bg-surface);
+    }
+    @media (min-width: 900px) {
+      .demo-panel {
+        border-bottom: 0;
+        border-right: var(--bw) solid var(--border-ink);
+        max-height: 540px;
+        overflow-y: auto;
+      }
+    }
+
+    .demo-field { position: relative; display: flex; flex-direction: column; gap: 4px; }
+    .demo-field label { font-size: 12.5px; font-weight: 800; color: var(--ink-muted); }
+    .demo-input-row { display: flex; gap: 8px; }
+    .demo-input {
+      width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm);
+      border: 2px solid var(--border-ink); background: var(--bg-canvas); color: var(--ink);
+      font-size: 14px; font-weight: 600;
+    }
+    .demo-mini-btn {
+      min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm);
+      border: 2px solid var(--border-ink); background: var(--bg-surface-2); color: var(--ink);
+      font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+    }
+    .demo-mini-btn:hover { background: var(--yellow); color: var(--yellow-ink); }
+    .demo-ac-list {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+      border-radius: var(--radius-sm); border: 2px solid var(--border-ink);
+      background: var(--bg-surface); box-shadow: var(--sh-md); max-height: 220px; overflow-y: auto;
+    }
+    .demo-ac-status { padding: 12px; font-size: 13px; color: var(--ink-muted); }
+    .demo-ac-item {
+      width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bg-surface-2);
+      background: transparent; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+    }
+    .demo-ac-item:hover { background: var(--bg-surface-2); }
+    .demo-ac-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .demo-ac-meta { font-family: var(--font-transit); font-size: 12px; color: var(--ink-muted); }
+    .demo-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+    .demo-preset-btn {
+      padding: 4px 12px; border-radius: var(--radius-sm); border: 2px solid var(--border-ink);
+      background: var(--bg-surface-2); color: var(--ink); font-family: var(--font-transit);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .demo-preset-btn:hover { background: var(--accent-soft); }
+    .demo-results { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+    .demo-empty { padding: 16px; border-radius: var(--radius-sm); border: 2px dashed var(--border-ink); font-size: 13.5px; color: var(--ink-muted); }
+    .demo-opt-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .demo-opt-tab {
+      padding: 8px 12px; border-radius: var(--radius-sm); border: 2px solid var(--border-ink);
+      background: var(--bg-canvas); color: var(--ink); display: flex; align-items: center;
+      justify-content: space-between; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .demo-opt-tab[aria-selected="true"] { background: var(--accent-soft); }
+    .demo-summary {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px; border-radius: var(--radius-sm); border: 2px solid var(--border-ink); background: var(--bg-canvas);
+    }
+    .demo-summary > div { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink-muted); }
+    .demo-total-min { font-size: 20px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .demo-fare {
+      padding: 4px 12px; border-radius: 8px; border: 2px solid var(--border-ink);
+      background: var(--yellow); color: var(--yellow-ink); font-family: var(--font-transit);
+      font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .demo-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .demo-leg {
+      display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px;
+      border-radius: var(--radius-sm); border: 2px solid var(--border-ink); background: var(--bg-surface-2);
+    }
+    .demo-leg.is-walk { border-style: dashed; background: var(--bg-canvas); }
+    .leg-badge {
+      min-width: 36px; height: 28px; padding: 0 8px; border-radius: 8px; border: 2px solid var(--border-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-transit); font-size: 12px; font-weight: 700; flex: 0 0 auto;
+    }
+    .leg-badge.is-walk { background: var(--bg-surface); color: var(--ink); }
+    .leg-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .leg-info strong { font-size: 13.5px; line-height: 1.3; }
+    .leg-info span { font-size: 12.5px; color: var(--ink-muted); }
+    .leg-sched { font-family: var(--font-transit); font-size: 12px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .demo-map-wrap { position: relative; min-height: 380px; background: var(--sim-bg); }
+    @media (min-width: 900px) { .demo-map-wrap { min-height: 540px; } }
+    #demo-map { position: absolute; inset: 0; z-index: 1; }
+    #demo-map.is-dark-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.94) saturate(0.75); }
+    .demo-map-stat {
+      position: absolute; top: 12px; right: 12px; z-index: 10; padding: 4px 12px;
+      border-radius: var(--radius-sm); border: 2px solid var(--border-ink);
+      background: var(--bg-surface); color: var(--ink); font-family: var(--font-transit);
+      font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 2px 2px 0 var(--shadow-ink);
+    }
+
+    /* =====================================================================
+       Band 5: Helium-Inspired Full-Width Closing CTA Banner + Official Footer
+       ===================================================================== */
+    .cta-banner {
+      padding: 36px 28px;
+      border-radius: var(--radius-card);
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      border: var(--bw) solid var(--border-ink);
+      box-shadow: var(--sh-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 820px) { .cta-banner { padding: 44px 40px; } }
+    .cta-banner h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      line-height: 1.16;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    .cta-banner p { margin: 0; color: var(--cta-sub); font-size: 15.5px; max-width: 52ch; }
+
+    .site-footer {
+      margin-top: 24px;
+      background: var(--bg-surface);
+      border-top: var(--bw) solid var(--border-ink);
+      padding: 36px 0 28px;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding-bottom: 24px;
+      border-bottom: 2px dashed var(--border-ink);
+    }
+    @media (min-width: 820px) {
+      .footer-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.85fr) minmax(0, 1fr); gap: 36px; }
+    }
+    .footer-brand { display: flex; flex-direction: column; gap: 12px; }
+    .footer-tipsyn-logo { height: 24px; width: auto; align-self: flex-start; }
+    .footer-desc { margin: 0; font-size: 14px; line-height: 1.54; color: var(--ink-muted); max-width: 40ch; }
+    .indeed-lockup {
+      display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
+      padding: 8px 14px; border-radius: var(--radius-sm); border: 2px solid var(--border-ink);
+      background: var(--bg-surface-2); box-shadow: 2px 2px 0 var(--shadow-ink);
+    }
+    .indeed-lockup span { font-family: var(--font-transit); font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+    .indeed-lockup img { height: 18px; width: auto; }
+    .footer-col h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
+    .footer-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
+    .footer-links a { color: var(--ink-muted); }
+    .footer-links a:hover { color: var(--accent); }
+    .social-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
+    .footer-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+    .footer-bottom {
+      padding-top: 20px; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink-muted);
+    }
+    .footer-copy { font-weight: 700; color: var(--ink); }
+
+    /* Native Lightbox Dialog for On-Demand Real Screenshots */
+    dialog.lightbox {
+      width: min(940px, calc(100% - 24px));
+      max-height: calc(100dvh - 28px);
+      padding: 0;
+      border: var(--bw) solid var(--border-ink);
+      border-radius: var(--radius-card);
+      background: var(--bg-surface);
+      color: var(--ink);
+      box-shadow: var(--sh-lg);
+      overflow: hidden;
+    }
+    dialog.lightbox::backdrop { background: var(--scrim); }
+    .lb-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 18px; border-bottom: var(--bw) solid var(--border-ink);
+    }
+    .lb-tabs { display: inline-flex; gap: 6px; }
+    .lb-tabs button[aria-selected="true"] { background: var(--yellow); color: var(--yellow-ink); }
+    .lb-body {
+      background: var(--hw-bezel);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 16px; max-height: calc(100dvh - 130px); overflow: auto;
+    }
+    .lb-body img { max-height: 62dvh; width: auto; border-radius: var(--radius-sm); border: 2px solid #2C3340; }
+    .lb-caption { color: #F2EDE3; font-size: 14px; font-weight: 700; text-align: center; }
+    .lb-nav { display: flex; align-items: center; gap: 10px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="nav-brand" href="#atas">
+        <img class="logo-light" src="assets/Text_Black_trim.png" alt="Tipsyn">
+        <img class="logo-dark" src="assets/Text_White_trim.png" alt="Tipsyn">
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#pengalaman" data-i18n="nav_exp">Pengalaman</a>
+        <a href="#mode" data-i18n="nav_mode">Mode</a>
+        <a href="#demo" data-i18n="nav_demo">Demo Rute</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-seg" role="group" aria-label="Bahasa / Language">
+          <button type="button" data-set-lang="id" aria-pressed="true">ID</button>
+          <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="btn is-sm theme-toggle js-theme-toggle" aria-label="Ganti tema warna">
+          <span class="when-light">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+            <span data-i18n="theme_dark">Gelap</span>
+          </span>
+          <span class="when-dark">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            <span data-i18n="theme_light">Terang</span>
+          </span>
+        </button>
+        <a class="btn is-sm is-primary" href="daftar.html" data-i18n="nav_join">Daftar Beta</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="atas">
+    <!-- Band 1: Hero — Dynamic Nearby GTFS Headline + Seamless 3D Morphing Laptop <-> Smartphone -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="hero-prefix" data-i18n="hero_prefix">Aku Nak Pergi ke</p>
+          <h1 class="hero-title" aria-live="polite">
+            <span id="dest-typed" class="dest-text">Dukuh Atas</span><span class="dest-caret" aria-hidden="true"></span>
+          </h1>
+
+          <div class="gtfs-inline">
+            <span id="gtfs-corridors" style="display:inline-flex;gap:4px;">
+              <span class="corridor-chip">1</span>
+              <span class="corridor-chip">4</span>
+              <span class="corridor-chip">6</span>
+            </span>
+            <span class="dist-text" id="gtfs-dist-label">GTFS Transjakarta</span>
+            <button type="button" class="loc-btn" id="btn-use-geo">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><circle cx="12" cy="12" r="8"></circle></svg>
+              <span id="geo-btn-label" data-i18n="geo_btn">Lokasi Sekitar</span>
+            </button>
+            <div class="radius-seg" role="group" aria-label="Radius halte GTFS">
+              <button type="button" data-radius="500" aria-pressed="false">500 m</button>
+              <button type="button" data-radius="1000" aria-pressed="false">1 km</button>
+              <button type="button" data-radius="2000" aria-pressed="true">2 km</button>
+            </div>
+          </div>
+
+          <p class="hero-lead" data-i18n="hero_lead">
+            Satu aplikasi untuk peta Transjakarta, KRL, MRT, dan LRT, pelacakan Tracker OBU komunitas, layar PIDS, serta Shuttle Dashboard.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn is-lg is-primary" href="daftar.html" data-i18n="cta_register">Daftar Closed Beta</a>
+            <a class="btn is-lg is-yellow" href="#demo" data-i18n="cta_demo">Coba Demo Rute</a>
+            <a class="hero-quiet-link" href="daftar.html?cek=1" data-i18n="cta_check">Cek Status ACC</a>
+          </div>
+        </div>
+
+        <div class="stage-arena" id="device-stage" data-device="laptop" title="Ketuk untuk beralih tampilan komputer atau ponsel">
+          <div class="stage-floor-shadow" aria-hidden="true"></div>
+          <div class="stage-rig" id="stage-rig">
+            <div class="hw-laptop" aria-hidden="false">
+              <div class="laptop-lid-3d">
+                <div class="laptop-cam" aria-hidden="true"></div>
+                <div class="laptop-screen">
+                  <div class="sim-canvas">
+                    <svg class="sim-svg-map" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <g stroke="var(--sim-road)" stroke-width="1">
+                        <path d="M0 50 H480 M0 110 H480 M0 170 H480 M0 230 H480 M180 0 V300 M250 0 V300 M320 0 V300 M390 0 V300"/>
+                      </g>
+                      <path id="w-k1" d="M295 285 L292 225 L296 155 L292 92 L286 22" fill="none" stroke="var(--sim-k1)" stroke-width="3.5" stroke-linecap="round"/>
+                      <path id="w-k6" d="M350 285 L335 215 L312 162 L296 155" fill="none" stroke="var(--sim-k6)" stroke-width="3" stroke-linecap="round"/>
+                      <path id="w-k9" d="M455 245 L370 198 L280 168 L205 112 L195 36" fill="none" stroke="var(--sim-k9)" stroke-width="3" stroke-linecap="round"/>
+                      <path id="w-mrt" d="M250 292 L272 232 L288 158 L296 122" fill="none" stroke="var(--sim-mrt)" stroke-width="3" stroke-dasharray="6 4"/>
+                      <path id="w-lrt" d="M460 175 L382 166 L296 155" fill="none" stroke="var(--sim-lrt)" stroke-width="3" stroke-linecap="round"/>
+                      <path id="w-krl" d="M342 290 L358 190 L330 135 L268 128 L250 62 L286 22" fill="none" stroke="var(--sim-krl)" stroke-width="2.5" stroke-dasharray="4 4"/>
+                      <circle cx="296" cy="155" r="6" fill="var(--yellow)" stroke="#111111" stroke-width="2"/>
+                      <circle cx="292" cy="92" r="4.5" fill="#FFFDF8" stroke="#111111" stroke-width="1.5"/>
+                      <circle cx="292" cy="225" r="4.5" fill="#FFFDF8" stroke="#111111" stroke-width="1.5"/>
+                      <circle r="4.5" fill="var(--sim-k1)" stroke="#FFFDF8" stroke-width="1.5"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#w-k1"/></animateMotion></circle>
+                      <circle r="4" fill="var(--sim-k6)" stroke="#FFFDF8" stroke-width="1.5"><animateMotion dur="6.2s" repeatCount="indefinite"><mpath href="#w-k6"/></animateMotion></circle>
+                      <circle r="4.5" fill="var(--sim-mrt)" stroke="#FFFDF8" stroke-width="1.5"><animateMotion dur="5.8s" repeatCount="indefinite"><mpath href="#w-mrt"/></animateMotion></circle>
+                      <circle r="4" fill="var(--sim-krl)" stroke="#111111" stroke-width="1.2"><animateMotion dur="8.4s" repeatCount="indefinite"><mpath href="#w-krl"/></animateMotion></circle>
+                    </svg>
+                    <div class="sim-web-top">
+                      <span>Tipsyn</span>
+                      <div style="display:inline-flex;gap:4px;">
+                        <span class="sim-pill-y" data-i18n="sim_btn">Simulasi</span>
+                        <span class="sim-pill-d">OBU Live</span>
+                      </div>
+                    </div>
+                    <div class="sim-web-sidebar">
+                      <div style="display:flex;flex-direction:column;gap:6px;">
+                        <div class="sim-field-box"><span class="sim-dot-g"></span><span>Blok M</span></div>
+                        <div class="sim-field-box"><span class="sim-dot-r"></span><span class="js-sim-dest">Dukuh Atas</span></div>
+                      </div>
+                      <div class="sim-route-card">
+                        <div class="sim-route-row">
+                          <div class="sim-badges"><span class="sim-b-k1">1</span><span class="sim-b-mrt">MRT</span></div>
+                          <span class="sim-eta" data-i18n="sim_eta">18 mnt</span>
+                        </div>
+                        <span class="sim-meta-line" data-i18n="sim_src">GTFS + Jadwal Kereta</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="screen-gloss" aria-hidden="true"></div>
+                </div>
+              </div>
+              <div class="laptop-base-3d" aria-hidden="true">
+                <div class="laptop-keys-strip"></div>
+                <div class="laptop-lip"></div>
+              </div>
+            </div>
+
+            <div class="hw-phone" aria-hidden="true">
+              <div class="phone-chassis">
+                <div class="phone-screen">
+                  <div class="phone-punch" aria-hidden="true"></div>
+                  <div class="sim-canvas">
+                    <svg class="sim-svg-map" viewBox="0 0 210 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <g stroke="var(--sim-road)" stroke-width="1">
+                        <path d="M0 70 H210 M0 140 H210 M0 210 H210 M0 280 H210 M55 0 V440 M105 0 V440 M155 0 V440"/>
+                      </g>
+                      <path id="p-k1" d="M108 330 L106 235 L108 150 L102 62" fill="none" stroke="var(--sim-k1)" stroke-width="4" stroke-linecap="round"/>
+                      <path id="p-mrt" d="M62 340 L88 250 L106 175 L108 122" fill="none" stroke="var(--sim-mrt)" stroke-width="3.5" stroke-dasharray="6 4"/>
+                      <path id="p-k9" d="M196 260 L132 212 L84 176 L26 112" fill="none" stroke="var(--sim-k9)" stroke-width="3" stroke-linecap="round"/>
+                      <circle cx="106" cy="175" r="6" fill="var(--yellow)" stroke="#111111" stroke-width="2"/>
+                      <circle r="4.5" fill="var(--sim-k1)" stroke="#FFFDF8" stroke-width="1.5"><animateMotion dur="6.4s" repeatCount="indefinite"><mpath href="#p-k1"/></animateMotion></circle>
+                      <circle r="4.5" fill="var(--sim-mrt)" stroke="#FFFDF8" stroke-width="1.5"><animateMotion dur="5.6s" repeatCount="indefinite"><mpath href="#p-mrt"/></animateMotion></circle>
+                    </svg>
+                    <div class="sim-app-top"><span>Tipsyn</span><span class="sim-dot-g"></span></div>
+                    <div class="sim-app-sheet">
+                      <div class="sim-route-row">
+                        <div class="sim-badges"><span class="sim-b-k1">1</span><span class="sim-b-mrt">MRT</span></div>
+                        <span class="sim-eta" data-i18n="sim_eta">18 mnt</span>
+                      </div>
+                      <div class="sim-field-box"><span class="sim-dot-r"></span><span class="js-sim-dest">Dukuh Atas</span></div>
+                      <span class="sim-meta-line" data-i18n="sim_stops">4 halte lagi, Rp 3.500</span>
+                    </div>
+                    <div class="sim-app-dock"><i></i><i></i><i></i></div>
+                  </div>
+                  <div class="screen-gloss" aria-hidden="true"></div>
+                  <div class="phone-homebar" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Unified Interactive 3D Experience (Merges all 5 Features + Three.js 3D Diorama + Real Screenshots) -->
+    <section class="sec" id="pengalaman">
+      <div class="container">
+        <div class="sec-head scroll-card">
+          <div>
+            <h2 data-i18n="exp_title">Satu Ekosistem, Lima Pengalaman Utama</h2>
+            <p data-i18n="exp_sub">Pilih fitur di sebelah kiri untuk menggeser sudut pandang diorama 3D dan melihat cara kerjanya.</p>
+          </div>
+        </div>
+
+        <div class="exp-shell scroll-card">
+          <div class="exp-list" role="tablist" aria-label="Fitur utama Tipsyn">
+            <button type="button" class="exp-item" role="tab" aria-selected="true" data-exp="map">
+              <div class="exp-item-top">
+                <span class="exp-num">01</span>
+                <h3 data-i18n="f1_t">Pemetaan Terintegrasi</h3>
+                <span class="exp-tag" data-i18n="f1_k">Transum Resmi</span>
+              </div>
+              <p class="exp-desc" data-i18n="f1_d">Menyatukan Transjakarta, KRL Commuter Line, MRT, dan LRT dalam satu peta navigasi. Rencanakan perjalanan lebih dari dua titik singgah dan fokuskan peta hanya ke jalur pilihan Anda.</p>
+            </button>
+
+            <button type="button" class="exp-item" role="tab" aria-selected="false" data-exp="obu">
+              <div class="exp-item-top">
+                <span class="exp-num">02</span>
+                <h3 data-i18n="f3_t">Tracker OBU &amp; Jaringan Komunitas</h3>
+                <span class="exp-tag" data-i18n="f3_k">Unggulan Utama</span>
+              </div>
+              <p class="exp-desc" data-i18n="f3_d">Pelacakan bus dan shuttle secara mandiri ala 168Railway di dunia kereta. Tracker OBU menghubungkan penumpang, armada, pengguna lain, dan sesama komunitas transportasi secara langsung dalam satu peta.</p>
+            </button>
+
+            <button type="button" class="exp-item" role="tab" aria-selected="false" data-exp="pids">
+              <div class="exp-item-top">
+                <span class="exp-num">03</span>
+                <h3 data-i18n="f2_t">Simulasi PIDS dan OBU Pramudi</h3>
+                <span class="exp-tag" data-i18n="f2_k">Layar &amp; 3D</span>
+              </div>
+              <p class="exp-desc" data-i18n="f2_d">Ubah ponsel, tablet, atau monitor menjadi layar informasi penumpang (PIDS) lengkap dengan suara halte, atau coba panel OBU dan 11 karoseri bus 3D bergaya kokpit pramudi.</p>
+            </button>
+
+            <button type="button" class="exp-item" role="tab" aria-selected="false" data-exp="shuttle">
+              <div class="exp-item-top">
+                <span class="exp-num">04</span>
+                <h3 data-i18n="f4_t">Shuttle Dashboard</h3>
+                <span class="exp-tag" data-i18n="f4_k">Komunitas &amp; Operator</span>
+              </div>
+              <p class="exp-desc" data-i18n="f4_d">Bebas berkreasi membuat rute imajinasi bersama teman, atau kelola rute operasional nyata untuk operator resmi, kampus, dan kawasan mandiri lengkap dengan lobi dan daftar armada.</p>
+            </button>
+
+            <button type="button" class="exp-item" role="tab" aria-selected="false" data-exp="theme">
+              <div class="exp-item-top">
+                <span class="exp-num">05</span>
+                <h3 data-i18n="f5_t">Tema Ringan atau Elegan</h3>
+                <span class="exp-tag" data-i18n="f5_k">Flat &amp; Liquid Glass</span>
+              </div>
+              <p class="exp-desc" data-i18n="f5_d">Pakai tema Flat yang ringan dan kontras tinggi untuk komuter sehari-hari, atau ganti ke Liquid Glass ketika ingin tampilan kaca halus bergaya ponsel flagship.</p>
+            </button>
+          </div>
+
+          <div class="exp-stage-card">
+            <div class="exp-3d-viewport" id="tipsyn-3d-wrap" role="img" aria-label="Pratinjau animasi Web Dashboard dan aplikasi Android Tipsyn">
+              <div class="exp-hud-top">
+                <span class="exp-hud-pill"><span class="exp-hud-dot"></span><span id="exp-hud-label">Perjalanan multi-moda · Blok M ke Tanah Abang</span></span>
+              </div>
+
+              <!-- Flat vs Liquid Glass switcher (Theme tab) -->
+              <div class="exp-hud-widget" id="hud-theme-widget" hidden>
+                <div class="hud-style-card" id="style-preview-box" data-look="flat">
+                  <div class="hud-style-btns" role="group" aria-label="Pratinjau gaya tema">
+                    <button type="button" data-style-look="flat" aria-pressed="true" data-i18n="f5_btn_flat">Flat Ringan</button>
+                    <button type="button" data-style-look="liquid" aria-pressed="false" data-i18n="f5_btn_liquid">Liquid Glass</button>
+                  </div>
+                  <strong id="style-preview-title" style="font-size:13.5px;" data-i18n="f5_p_flat_t">Flat Expressive · Ringan</strong>
+                  <span id="style-preview-sub" style="font-size:12px;opacity:.82;" data-i18n="f5_p_flat_d">Kontras tinggi, cepat dibaca di jalan.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="exp-stage-foot">
+              <span data-i18n="proof_label">Ingin melihat tangkapan layar asli?</span>
+              <div class="proof-links">
+                <button type="button" class="btn is-sm" id="open-proof-app" data-i18n="proof_app">Android (6)</button>
+                <button type="button" class="btn is-sm" id="open-proof-web" data-i18n="proof_web">Web (4)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: Helium-Inspired Mode Comparison (Mode Basic vs Mode Advanced) -->
+    <section class="sec" id="mode">
+      <div class="container">
+        <div class="sec-head scroll-card">
+          <div>
+            <h2 data-i18n="mode_title">Dua Mode, Satu Aplikasi</h2>
+            <p data-i18n="mode_sub">Tentukan sendiri seberapa lengkap menu yang tampil di layar. Keduanya gratis dan bisa diubah kapan saja di Pengaturan.</p>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <article class="mode-card scroll-card">
+            <div class="mode-top">
+              <div>
+                <h3 data-i18n="m_basic_t">Mode Basic</h3>
+                <p data-i18n="m_basic_s">Untuk perjalanan bus dan transit harian tanpa menu teknis.</p>
+              </div>
+              <span class="mode-pill" data-i18n="m_basic_b">Komuter</span>
+            </div>
+            <ul class="mode-list">
+              <li><span class="mode-check">✓</span><span data-i18n="mb_1">Perjalanan multi-titik (lebih dari 2 pemberhentian) dengan urutan seret</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="mb_2">Navigasi 3D otomatis saat naik armada dan kembali ke 2D saat transit</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="mb_3">Jelajah koridor &amp; Lacak Bus langsung di peta tanpa simulasi</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="mb_4">Shuttle terdekat, notifikasi halte, dan pengumuman suara latar</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="mb_5">Opsi tema Flat Expressive yang ringan atau Liquid Glass</span></li>
+            </ul>
+            <div class="mode-foot" data-i18n="m_switch_note">Layar PIDS, Simulasi 3D, Tracker OBU, dan Shuttle Dashboard disembunyikan agar tetap ringkas.</div>
+          </article>
+
+          <article class="mode-card is-adv scroll-card">
+            <div class="mode-top">
+              <div>
+                <h3 data-i18n="m_adv_t">Mode Advanced</h3>
+                <p data-i18n="m_adv_s">Untuk pencinta transportasi umum, komunitas, dan operator shuttle.</p>
+              </div>
+              <span class="mode-pill" data-i18n="m_adv_b">Lengkap</span>
+            </div>
+            <ul class="mode-list">
+              <li><span class="mode-check">✓</span><span data-i18n="ma_1">Semua fitur Mode Basic tanpa batas</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="ma_2">Layar PIDS In-Bus (9:16, 16:9, 21:9), Mini PIDS (PiP), PIDS Halte, &amp; Live Wallpaper</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="ma_3">Simulasi 3D OBU dengan 11 karoseri bus di atas peta OpenStreetMap</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="ma_4">Tracker OBU mandiri untuk memancarkan GPS bus atau shuttle ke komunitas</span></li>
+              <li><span class="mode-check">✓</span><span data-i18n="ma_5">Shuttle Dashboard untuk membuat rute imajinasi maupun operasional resmi</span></li>
+            </ul>
+            <div class="mode-foot" data-i18n="m_adv_note">Semua fitur PIDS dan OBU tersambung otomatis saat akun ACC sedang login.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 4: Interactive Route Demo (GTFS Transjakarta + Rail Timetables + OSM Search) -->
+    <section class="sec" id="demo">
+      <div class="container">
+        <div class="sec-head scroll-card">
+          <div>
+            <h2 data-i18n="demo_title">Coba Rute Demo Langsung</h2>
+            <p data-i18n="demo_sub">Cari tujuan lewat OpenStreetMap dan hitung rute Transjakarta, KRL, MRT, serta LRT memakai data GTFS dan jadwal kereta statis.</p>
+          </div>
+        </div>
+
+        <div class="demo-shell scroll-card">
+          <div class="demo-panel">
+            <div class="demo-field">
+              <label for="demo-from" data-i18n="demo_from_lbl">Titik Awal</label>
+              <div class="demo-input-row">
+                <input class="demo-input" id="demo-from" type="text" autocomplete="off" placeholder="Cari halte, stasiun, atau tempat OSM…" data-i18n-ph="demo_from_ph">
+                <button type="button" class="demo-mini-btn" id="demo-gps" title="Lokasi saya" aria-label="Gunakan lokasi saya">GPS</button>
+              </div>
+              <div class="demo-ac-list" id="demo-from-list" hidden></div>
+            </div>
+
+            <div class="demo-field">
+              <label for="demo-to" data-i18n="demo_to_lbl">Tujuan</label>
+              <div class="demo-input-row">
+                <input class="demo-input" id="demo-to" type="text" autocomplete="off" placeholder="Cari tujuan di Jabodetabek…" data-i18n-ph="demo_to_ph">
+                <button type="button" class="demo-mini-btn" id="demo-swap" title="Tukar titik awal dan tujuan" aria-label="Tukar titik awal dan tujuan">⇅</button>
+              </div>
+              <div class="demo-ac-list" id="demo-to-list" hidden></div>
+            </div>
+
+            <div class="demo-presets">
+              <button type="button" class="demo-preset-btn" data-demo-preset="lebak_dukuh">Lebak Bulus &rarr; Dukuh Atas</button>
+              <button type="button" class="demo-preset-btn" data-demo-preset="blokm_monas">Blok M &rarr; Monas</button>
+              <button type="button" class="demo-preset-btn" data-demo-preset="manggarai_hi">Manggarai &rarr; Bundaran HI</button>
+            </div>
+
+            <div class="demo-results" id="demo-results" aria-live="polite"></div>
+          </div>
+
+          <div class="demo-map-wrap">
+            <div id="demo-map"></div>
+            <span class="demo-map-stat" id="demo-sched-stat">Memuat jadwal…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Closing Royal Blue Conversion Banner -->
+    <section class="sec" style="padding-top:20px;">
+      <div class="container">
+        <div class="cta-banner scroll-card">
+          <div>
+            <h2 data-i18n="cta_box_title">Ikut Uji Coba Closed Beta Tipsyn</h2>
+            <p data-i18n="cta_box_sub">Daftar dengan akun Google Anda. Setelah disetujui (ACC), tautan Web Dashboard realtime dan unduhan langsung APK Android terbuka otomatis di halaman cek status.</p>
+          </div>
+          <div class="hero-cta">
+            <a class="btn is-lg is-yellow" href="daftar.html" data-i18n="cta_form">Daftar Sekarang</a>
+            <a class="btn is-lg" href="daftar.html?cek=1" data-i18n="cta_check">Cek Status ACC</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <img class="footer-tipsyn-logo logo-light" src="assets/Text_Black_trim.png" alt="Tipsyn">
+          <img class="footer-tipsyn-logo logo-dark" src="assets/Text_White_trim.png" alt="Tipsyn">
+          <p class="footer-desc" data-i18n="ft_desc">
+            Pemetaan transportasi umum Jabodetabek, Tracker OBU komunitas, layar PIDS In-Bus, dan simulasi 3D untuk Android dan Web.
+          </p>
+          <div class="indeed-lockup">
+            <span data-i18n="ft_by">Dibuat oleh</span>
+            <img class="logo-light" src="assets/Indeed_Blue.png" alt="Indeed">
+            <img class="logo-dark" src="assets/Indeed_White.png" alt="Indeed">
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h3 data-i18n="ft_nav">Tautan</h3>
+          <ul class="footer-links">
+            <li><a href="#pengalaman" data-i18n="nav_exp">Pengalaman</a></li>
+            <li><a href="#mode" data-i18n="nav_mode">Mode</a></li>
+            <li><a href="#demo" data-i18n="nav_demo">Demo Rute</a></li>
+            <li><a href="daftar.html" data-i18n="cta_register">Daftar Closed Beta</a></li>
+            <li><a href="daftar.html?cek=1" data-i18n="cta_check">Cek Status ACC</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3 data-i18n="ft_comm">Komunitas &amp; Sumber</h3>
+          <div class="social-row js-social-links"></div>
+          <p class="footer-note" data-i18n="ft_disclaimer">
+            Proyek independen komunitas, bukan aplikasi resmi PT Transportasi Jakarta, PT KAI Commuter, MRT Jakarta, atau LRT Jakarta/Jabodebek.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span class="footer-copy" data-i18n="ft_copy">&copy; 2025-2026 Tipsyn oleh Indeed. Seluruh hak cipta dilindungi.</span>
+        <span data-i18n="ft_attr">Data: 168Railway Realtime, GTFS Transjakarta, OpenStreetMap, CARTO.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Modal Lightbox with Declarative Light-Dismiss (closedby="any") -->
+  <dialog id="shot-lightbox" class="lightbox" closedby="any" aria-labelledby="lb-title">
+    <div class="lb-head">
+      <strong id="lb-title">Tangkapan Layar Asli Tipsyn</strong>
+      <div class="lb-tabs" role="tablist" aria-label="Kategori tangkapan layar">
+        <button type="button" class="btn is-sm" role="tab" id="lb-tab-app" aria-selected="true">Android (6)</button>
+        <button type="button" class="btn is-sm" role="tab" id="lb-tab-web" aria-selected="false">Web (4)</button>
+        <button type="button" class="btn is-sm" id="lb-close" data-i18n="lb_close">Tutup</button>
+      </div>
+    </div>
+    <div class="lb-body">
+      <img id="lb-img" src="assets/showcase/app_1_map.webp" alt="Tangkapan layar Tipsyn">
+      <div class="lb-caption" id="lb-caption">Peta Armada Realtime Jakarta</div>
+      <div class="lb-nav">
+        <button type="button" class="btn is-sm" id="lb-prev">&larr;</button>
+        <span id="lb-counter" style="color:#ADA69A;font-family:var(--font-transit);font-size:13px;font-weight:700;">1 / 6</span>
+        <button type="button" class="btn is-sm" id="lb-next">&rarr;</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>window.TJGeo={haversine:function(a,b,c,d){var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,q=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));}};</script>
+  <script src="demo/rail_network.js"></script>
+  <script src="demo/rail_sched.js"></script>
+  <script src="demo/demo-app.js"></script>
+  <script src="demo/tipsyn-ui-stage.js"></script>
+  <script>
+    (function () {
+      var wrap = document.getElementById("tipsyn-3d-wrap");
+      if (wrap && typeof window.mountTipsynUIStage === "function") {
+        window.Tipsyn3DStage = window.mountTipsynUIStage(wrap, {
+          onLook: function (look) { if (window.TipsynSyncLook) window.TipsynSyncLook(look); }
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      "use strict";
+      const CFG = window.TIPSYN_BETA_CONFIG || {};
+      const GTFS = Array.isArray(window.TIPSYN_GTFS_STOPS) ? window.TIPSYN_GTFS_STOPS : [];
+      const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* -------------------------------------------------------------------
+         1. Bilingual Copy (Natural ID + Natural EN, zero AI slop)
+         ------------------------------------------------------------------- */
+      const COPY = {
+        id: {
+          nav_exp: "Pengalaman",
+          nav_mode: "Mode",
+          nav_demo: "Demo Rute",
+          nav_join: "Daftar Beta",
+          theme_dark: "Gelap",
+          theme_light: "Terang",
+          hero_prefix: "Aku Nak Pergi ke",
+          geo_btn: "Lokasi Sekitar",
+          sim_btn: "Simulasi",
+          sim_eta: "18 mnt",
+          sim_src: "GTFS + Jadwal Kereta",
+          sim_stops: "4 halte lagi, Rp 3.500",
+          hero_lead: "Satu aplikasi untuk peta Transjakarta, KRL, MRT, dan LRT, pelacakan Tracker OBU komunitas, layar PIDS, serta Shuttle Dashboard.",
+          cta_register: "Daftar Closed Beta",
+          cta_demo: "Coba Demo Rute",
+          cta_check: "Cek Status ACC",
+          exp_title: "Satu Ekosistem, Lima Pengalaman Utama",
+          exp_sub: "Pilih fitur di sebelah kiri untuk menggeser sudut pandang diorama 3D dan melihat cara kerjanya.",
+          f1_k: "Transum Resmi",
+          f1_t: "Pemetaan Terintegrasi",
+          f1_d: "Menyatukan Transjakarta, KRL Commuter Line, MRT, dan LRT dalam satu peta navigasi. Rencanakan perjalanan lebih dari dua titik singgah dan fokuskan peta hanya ke jalur pilihan Anda.",
+          f2_k: "Layar & 3D",
+          f2_t: "Simulasi PIDS dan OBU Pramudi",
+          f2_d: "Ubah ponsel, tablet, atau monitor menjadi layar informasi penumpang (PIDS) lengkap dengan suara halte, atau coba panel OBU dan 11 karoseri bus 3D bergaya kokpit pramudi.",
+          f3_k: "Unggulan Utama",
+          f3_t: "Tracker OBU & Jaringan Komunitas",
+          f3_d: "Pelacakan bus dan shuttle secara mandiri ala 168Railway di dunia kereta. Tracker OBU menghubungkan penumpang, armada, pengguna lain, dan sesama komunitas transportasi secara langsung dalam satu peta.",
+          f4_k: "Komunitas & Operator",
+          f4_t: "Shuttle Dashboard",
+          f4_d: "Bebas berkreasi membuat rute imajinasi bersama teman, atau kelola rute operasional nyata untuk operator resmi, kampus, dan kawasan mandiri lengkap dengan lobi dan daftar armada.",
+          f5_k: "Flat & Liquid Glass",
+          f5_t: "Tema Ringan atau Elegan",
+          f5_d: "Pakai tema Flat yang ringan dan kontras tinggi untuk komuter sehari-hari, atau ganti ke Liquid Glass ketika ingin tampilan kaca halus bergaya ponsel flagship.",
+          f5_btn_flat: "Flat Ringan",
+          f5_btn_liquid: "Liquid Glass",
+          f5_p_flat_t: "Flat Expressive · Ringan",
+          f5_p_flat_d: "Kontras tinggi, cepat dibaca di jalan.",
+          f5_p_liquid_t: "Liquid Glass · Flagship",
+          f5_p_liquid_d: "Tampilan kaca halus bergaya ponsel flagship.",
+          hud_pids_sub: "Berikutnya: Karet · Jarak 320 m · Suara aktif",
+          proof_label: "Ingin melihat tangkapan layar asli?",
+          proof_app: "Android (6)",
+          proof_web: "Web (4)",
+          mode_title: "Dua Mode, Satu Aplikasi",
+          mode_sub: "Tentukan sendiri seberapa lengkap menu yang tampil di layar. Keduanya gratis dan bisa diubah kapan saja di Pengaturan.",
+          m_basic_t: "Mode Basic",
+          m_basic_s: "Untuk perjalanan bus dan transit harian tanpa menu teknis.",
+          m_basic_b: "Komuter",
+          mb_1: "Perjalanan multi-titik (lebih dari 2 pemberhentian) dengan urutan seret",
+          mb_2: "Navigasi 3D otomatis saat naik armada dan kembali ke 2D saat transit",
+          mb_3: "Jelajah koridor & Lacak Bus langsung di peta tanpa simulasi",
+          mb_4: "Shuttle terdekat, notifikasi halte, dan pengumuman suara latar",
+          mb_5: "Opsi tema Flat Expressive yang ringan atau Liquid Glass",
+          m_switch_note: "Layar PIDS, Simulasi 3D, Tracker OBU, dan Shuttle Dashboard disembunyikan agar tetap ringkas.",
+          m_adv_t: "Mode Advanced",
+          m_adv_s: "Untuk pencinta transportasi umum, komunitas, dan operator shuttle.",
+          m_adv_b: "Lengkap",
+          ma_1: "Semua fitur Mode Basic tanpa batas",
+          ma_2: "Layar PIDS In-Bus (9:16, 16:9, 21:9), Mini PIDS (PiP), PIDS Halte, & Live Wallpaper",
+          ma_3: "Simulasi 3D OBU dengan 11 karoseri bus di atas peta OpenStreetMap",
+          ma_4: "Tracker OBU mandiri untuk memancarkan GPS bus atau shuttle ke komunitas",
+          ma_5: "Shuttle Dashboard untuk membuat rute imajinasi maupun operasional resmi",
+          m_adv_note: "Semua fitur PIDS dan OBU tersambung otomatis saat akun ACC sedang login.",
+          demo_title: "Coba Rute Demo Langsung",
+          demo_sub: "Cari tujuan lewat OpenStreetMap dan hitung rute Transjakarta, KRL, MRT, serta LRT memakai data GTFS dan jadwal kereta statis.",
+          demo_from_lbl: "Titik Awal",
+          demo_from_ph: "Cari halte, stasiun, atau tempat OSM…",
+          demo_to_lbl: "Tujuan",
+          demo_to_ph: "Cari tujuan di Jabodetabek…",
+          cta_box_title: "Ikut Uji Coba Closed Beta Tipsyn",
+          cta_box_sub: "Daftar dengan akun Google Anda. Setelah disetujui (ACC), tautan Web Dashboard realtime dan unduhan langsung APK Android terbuka otomatis di halaman cek status.",
+          cta_form: "Daftar Sekarang",
+          ft_desc: "Pemetaan transportasi umum Jabodetabek, Tracker OBU komunitas, layar PIDS In-Bus, dan simulasi 3D untuk Android dan Web.",
+          ft_by: "Dibuat oleh",
+          ft_nav: "Tautan",
+          ft_comm: "Komunitas & Sumber",
+          ft_disclaimer: "Proyek independen komunitas, bukan aplikasi resmi PT Transportasi Jakarta, PT KAI Commuter, MRT Jakarta, atau LRT Jakarta/Jabodebek.",
+          ft_copy: "© 2025-2026 Tipsyn oleh Indeed. Seluruh hak cipta dilindungi.",
+          ft_attr: "Data: 168Railway Realtime, GTFS Transjakarta, OpenStreetMap, CARTO.",
+          lb_close: "Tutup"
+        },
+        en: {
+          nav_exp: "Experience",
+          nav_mode: "Modes",
+          nav_demo: "Route Demo",
+          nav_join: "Join Beta",
+          theme_dark: "Dark",
+          theme_light: "Light",
+          hero_prefix: "Heading to",
+          geo_btn: "Near Me",
+          sim_btn: "Simulate",
+          sim_eta: "18 min",
+          sim_src: "GTFS + Rail Timetable",
+          sim_stops: "4 stops left, Rp 3,500",
+          hero_lead: "One app for Transjakarta, KRL, MRT, and LRT mapping, community OBU tracking, PIDS displays, and Shuttle Dashboard.",
+          cta_register: "Join Closed Beta",
+          cta_demo: "Try Route Demo",
+          cta_check: "Check Approval",
+          exp_title: "One Ecosystem, Five Core Experiences",
+          exp_sub: "Select any feature on the left to orbit the live 3D diorama and preview how it works.",
+          f1_k: "Official Transit",
+          f1_t: "Integrated Transit Map",
+          f1_d: "Brings Transjakarta, KRL Commuter Line, MRT, and LRT onto one map. Plan multi-stop journeys with more than two stops and keep the map focused strictly on your selected route.",
+          f2_k: "Display & 3D",
+          f2_t: "PIDS and Driver OBU Simulation",
+          f2_d: "Turn a phone, tablet, or monitor into a passenger display (PIDS) with stop announcements, or explore driver-style OBU controls and 11 3D bus models.",
+          f3_k: "Signature Feature",
+          f3_t: "OBU Tracker & Community Network",
+          f3_d: "Self-hosted bus and shuttle tracking inspired by 168Railway for rail. OBU Tracker connects riders, vehicles, and transit communities together live on one shared map.",
+          f4_k: "Community & Operators",
+          f4_t: "Shuttle Dashboard",
+          f4_d: "Sketch custom shuttle routes with friends, or manage real operations for campuses, estates, and official operators complete with lobbies and fleet rosters.",
+          f5_k: "Flat & Liquid Glass",
+          f5_t: "Light Flat or Flagship Glass",
+          f5_d: "Pick high-contrast Flat styling for fast everyday commuting, or switch to Liquid Glass when you want a refined flagship glass finish.",
+          f5_btn_flat: "Light Flat",
+          f5_btn_liquid: "Liquid Glass",
+          f5_p_flat_t: "Flat Expressive · Light",
+          f5_p_flat_d: "High contrast, easy to scan on the move.",
+          f5_p_liquid_t: "Liquid Glass · Flagship",
+          f5_p_liquid_d: "Smooth glass finish inspired by flagship phones.",
+          hud_pids_sub: "Next: Karet · 320 m away · Audio active",
+          proof_label: "Want to inspect real app screens?",
+          proof_app: "Android (6)",
+          proof_web: "Web (4)",
+          mode_title: "Two Modes, One App",
+          mode_sub: "Decide how much stays on screen. Both modes are free and switchable anytime in Settings.",
+          m_basic_t: "Basic Mode",
+          m_basic_s: "For everyday bus and rail commutes without technical panels.",
+          m_basic_b: "Commuter",
+          mb_1: "Multi-stop trip planning (2+ stops) with drag-to-reorder",
+          mb_2: "Automatic 3D map tilt while riding and 2D view during transfers",
+          mb_3: "Explore corridors and follow live buses directly without simulation",
+          mb_4: "Nearby transit shuttles, stop notifications, and background voice",
+          mb_5: "Choice of crisp Flat Expressive or Liquid Glass appearance",
+          m_switch_note: "PIDS displays, 3D Simulation, OBU Tracker, and Shuttle Dashboard stay hidden for a focused commute.",
+          m_adv_t: "Advanced Mode",
+          m_adv_s: "For transit enthusiasts, communities, and shuttle operators.",
+          m_adv_b: "Complete",
+          ma_1: "Everything included in Basic Mode",
+          ma_2: "In-Bus PIDS (9:16, 16:9, 21:9), Mini PIDS (PiP), Station PIDS, & Live Wallpaper",
+          ma_3: "3D OBU Simulation with 11 bus body models on OpenStreetMap roads",
+          ma_4: "Standalone OBU Tracker to share live bus or shuttle GPS with the community",
+          ma_5: "Shuttle Dashboard for custom community routes or official operations",
+          m_adv_note: "All PIDS and OBU tools sync automatically while your approved account is signed in.",
+          demo_title: "Try the Route Demo",
+          demo_sub: "Search any place via OpenStreetMap and plan Transjakarta, KRL, MRT, and LRT trips using static GTFS and rail timetables.",
+          demo_from_lbl: "From",
+          demo_from_ph: "Search stop, station, or OSM place…",
+          demo_to_lbl: "To",
+          demo_to_ph: "Search destination in Greater Jakarta…",
+          cta_box_title: "Join the Tipsyn Closed Beta",
+          cta_box_sub: "Sign up with your Google account. Once approved, both the realtime Web Dashboard link and direct Android APK download unlock automatically on the status page.",
+          cta_form: "Sign Up Now",
+          ft_desc: "Greater Jakarta public transit map, community OBU tracker, in-bus PIDS displays, and 3D simulation for Android and Web.",
+          ft_by: "Built by",
+          ft_nav: "Links",
+          ft_comm: "Community & Sources",
+          ft_disclaimer: "Independent community project, not affiliated with PT Transportasi Jakarta, PT KAI Commuter, MRT Jakarta, or LRT Jakarta/Jabodebek.",
+          ft_copy: "© 2025-2026 Tipsyn by Indeed. All rights reserved.",
+          ft_attr: "Sources: 168Railway Realtime, Transjakarta GTFS, OpenStreetMap, CARTO.",
+          lb_close: "Close"
+        }
+      };
+
+      const HUD_LABELS = {
+        id: {
+          map: "Perjalanan multi-moda · Blok M ke Tanah Abang",
+          obu: "Tracker OBU · DMR-250248 sedang dipancarkan",
+          pids: "PIDS 16:9 di monitor, 9:16 di ponsel",
+          shuttle: "Shuttle Dashboard · gambar rute & jadwal",
+          theme: "Flat atau Liquid Glass"
+        },
+        en: {
+          map: "Multi-modal trip · Blok M to Tanah Abang",
+          obu: "OBU Tracker · DMR-250248 broadcasting",
+          pids: "PIDS 16:9 on monitor, 9:16 on phone",
+          shuttle: "Shuttle Dashboard · draw routes & timetables",
+          theme: "Flat or Liquid Glass"
+        }
+      };
+
+      let curLang = "id";
+      let activeExp = "map";
+      let activeStyleLook = "flat";
+
+      try {
+        const savedLang = localStorage.getItem("tipsyn-site-lang");
+        if (savedLang === "en" || savedLang === "id") curLang = savedLang;
+      } catch (e) {}
+
+      function updateStylePreview(look, fromStage) {
+        activeStyleLook = look === "liquid" ? "liquid" : "flat";
+        if (!fromStage && window.Tipsyn3DStage && window.Tipsyn3DStage.setLook && activeExp === "theme") {
+          window.Tipsyn3DStage.setLook(activeStyleLook);
+        }
+        const box = document.getElementById("style-preview-box");
+        const t = document.getElementById("style-preview-title");
+        const s = document.getElementById("style-preview-sub");
+        if (box) box.dataset.look = activeStyleLook;
+        document.querySelectorAll("[data-style-look]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-style-look") === activeStyleLook));
+        });
+        const dict = COPY[curLang];
+        if (t) t.textContent = activeStyleLook === "liquid" ? dict.f5_p_liquid_t : dict.f5_p_flat_t;
+        if (s) s.textContent = activeStyleLook === "liquid" ? dict.f5_p_liquid_d : dict.f5_p_flat_d;
+      }
+
+      function applyLang(next) {
+        curLang = next === "en" ? "en" : "id";
+        try { localStorage.setItem("tipsyn-site-lang", curLang); } catch (e) {}
+        document.documentElement.lang = curLang;
+        const dict = COPY[curLang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (dict[k]) el.textContent = dict[k];
+        });
+        document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+          const k = el.getAttribute("data-i18n-ph");
+          if (dict[k]) el.setAttribute("placeholder", dict[k]);
+        });
+        document.querySelectorAll("[data-set-lang]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === curLang));
+        });
+        const hudLbl = document.getElementById("exp-hud-label");
+        if (hudLbl) hudLbl.textContent = HUD_LABELS[curLang][activeExp] || "";
+        updateStylePreview(activeStyleLook);
+        if (window.TipsynDemo) window.TipsynDemo.setLang(curLang);
+      }
+
+      document.querySelectorAll("[data-set-lang]").forEach((b) => {
+        b.addEventListener("click", () => applyLang(b.getAttribute("data-set-lang")));
+      });
+      document.querySelectorAll("[data-style-look]").forEach((btn) => {
+        btn.addEventListener("click", () => updateStylePreview(btn.getAttribute("data-style-look")));
+      });
+      window.TipsynSyncLook = (look) => updateStylePreview(look, true);
+
+      /* -------------------------------------------------------------------
+         2. Theme Toggle + Sync Leaflet Demo & Three.js 3D Diorama
+         ------------------------------------------------------------------- */
+      const STORAGE_SCHEME_KEY = "tipsyn-beta-scheme";
+      const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+      const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function readStoredScheme() {
+        try {
+          const val = localStorage.getItem(STORAGE_SCHEME_KEY);
+          return val === "light" || val === "dark" ? val : null;
+        } catch (e) { return null; }
+      }
+      function isCurrentlyDark() {
+        const s = readStoredScheme();
+        return s ? s === "dark" : systemDarkQuery.matches;
+      }
+      function syncDarkConsumers() {
+        const dark = isCurrentlyDark();
+        if (window.TipsynDemo) window.TipsynDemo.setDark(dark);
+        if (window.Tipsyn3DStage) window.Tipsyn3DStage.setDark(dark);
+      }
+
+      document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const stored = readStoredScheme();
+          const sys = systemDarkQuery.matches ? "dark" : "light";
+          const target = (stored || sys) === "dark" ? "light" : "dark";
+          let next = null;
+          if (target !== sys) {
+            next = target;
+            try { localStorage.setItem(STORAGE_SCHEME_KEY, target); } catch (e) {}
+          } else {
+            try { localStorage.removeItem(STORAGE_SCHEME_KEY); } catch (e) {}
+          }
+          if (metaColorScheme) metaColorScheme.content = next || "light dark";
+          syncDarkConsumers();
+        });
+      });
+      systemDarkQuery.addEventListener("change", () => {
+        if (!readStoredScheme()) syncDarkConsumers();
+      });
+
+      /* -------------------------------------------------------------------
+         3. Social Links from config.js
+         ------------------------------------------------------------------- */
+      const socials = Array.isArray(CFG.SOCIALS) ? CFG.SOCIALS : [];
+      document.querySelectorAll(".js-social-links").forEach((wrap) => {
+        socials.forEach((s) => {
+          if (!s || !s.url) return;
+          const a = document.createElement("a");
+          a.href = s.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = s.label || s.handle || "Link";
+          wrap.appendChild(a);
+        });
+      });
+
+      /* -------------------------------------------------------------------
+         4. Nearby GTFS Stops (500 m - 2 km) + Typing Headline
+         ------------------------------------------------------------------- */
+      const CURATED_HUBS = [
+        { n: "Dukuh Atas", r: ["1", "4", "6"], distM: null },
+        { n: "Tanah Abang", r: ["1H", "1N", "8C"], distM: null },
+        { n: "Bundaran HI Astra", r: ["1", "6A", "9D"], distM: null },
+        { n: "Blok M", r: ["1", "6M", "7B"], distM: null },
+        { n: "CSW", r: ["1", "13", "1C"], distM: null },
+        { n: "Harmoni", r: ["1", "2", "3", "8"], distM: null }
+      ];
+
+      let activeRadiusM = 2000;
+      let activeCoords = null;
+      let stopQueue = CURATED_HUBS.slice();
+      let queueIdx = 0;
+
+      const typedEl = document.getElementById("dest-typed");
+      const corridorsEl = document.getElementById("gtfs-corridors");
+      const distLabelEl = document.getElementById("gtfs-dist-label");
+      const geoBtn = document.getElementById("btn-use-geo");
+      const geoBtnLabel = document.getElementById("geo-btn-label");
+      const simDestEls = document.querySelectorAll(".js-sim-dest");
+
+      function haversineM(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function computeNearbyStops(lat, lng, radiusM) {
+        if (!GTFS.length) return CURATED_HUBS.slice();
+        const ranked = GTFS.map((s) => ({
+          n: s.n,
+          r: Array.isArray(s.r) && s.r.length ? s.r : ["TJ"],
+          b: s.b || 0,
+          distM: haversineM(lat, lng, s.a, s.o)
+        })).sort((a, b) => a.distM - b.distM);
+
+        let inRing = ranked.filter((s) => s.distM <= radiusM && (radiusM <= 500 || s.distM >= 250));
+        if (inRing.length < 3) inRing = ranked.filter((s) => s.distM <= radiusM);
+        if (!inRing.length) {
+          if (ranked[0].distM > 25000) return CURATED_HUBS.slice();
+          inRing = ranked.slice(0, 6);
+        }
+        return inRing.filter((s) => s.b).concat(inRing.filter((s) => !s.b)).slice(0, 10);
+      }
+
+      function updateStopMeta(stop) {
+        if (!stop) return;
+        corridorsEl.innerHTML = "";
+        (stop.r || ["TJ"]).slice(0, 3).forEach((code) => {
+          const sp = document.createElement("span");
+          sp.className = "corridor-chip";
+          sp.textContent = code;
+          corridorsEl.appendChild(sp);
+        });
+        if (stop.distM != null) {
+          distLabelEl.textContent = stop.distM < 1000
+            ? Math.round(stop.distM / 10) * 10 + " m"
+            : (stop.distM / 1000).toFixed(1).replace(".", ",") + " km";
+        } else {
+          distLabelEl.textContent = "GTFS Transjakarta";
+        }
+        simDestEls.forEach((el) => { el.textContent = stop.n; });
+      }
+
+      let typeTimer = null;
+      let curText = stopQueue[0].n;
+      let phase = "hold";
+
+      function restartTyping(newQueue) {
+        stopQueue = newQueue.length ? newQueue : CURATED_HUBS.slice();
+        queueIdx = 0;
+        clearTimeout(typeTimer);
+        updateStopMeta(stopQueue[0]);
+        if (REDUCED_MOTION) { typedEl.textContent = stopQueue[0].n; return; }
+        phase = "deleting";
+        tickTypewriter();
+      }
+
+      function tickTypewriter() {
+        const target = stopQueue[queueIdx] ? stopQueue[queueIdx].n : "Dukuh Atas";
+        if (REDUCED_MOTION) { typedEl.textContent = target; updateStopMeta(stopQueue[queueIdx]); return; }
+        if (phase === "hold") { phase = "deleting"; typeTimer = setTimeout(tickTypewriter, 2200); return; }
+        if (phase === "deleting") {
+          if (curText.length > 0) {
+            curText = curText.slice(0, -1);
+            typedEl.textContent = curText || "\u00A0";
+            typeTimer = setTimeout(tickTypewriter, 36);
+          } else {
+            queueIdx = (queueIdx + 1) % stopQueue.length;
+            updateStopMeta(stopQueue[queueIdx]);
+            phase = "typing";
+            typeTimer = setTimeout(tickTypewriter, 200);
+          }
+          return;
+        }
+        if (phase === "typing") {
+          if (curText.length < target.length) {
+            curText = target.slice(0, curText.length + 1);
+            typedEl.textContent = curText;
+            typeTimer = setTimeout(tickTypewriter, 62 + Math.floor(Math.random() * 20));
+          } else {
+            phase = "hold";
+            typeTimer = setTimeout(tickTypewriter, 2400);
+          }
+        }
+      }
+
+      updateStopMeta(stopQueue[0]);
+      if (!REDUCED_MOTION) typeTimer = setTimeout(tickTypewriter, 1900);
+
+      document.querySelectorAll(".radius-seg button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeRadiusM = Number(btn.dataset.radius) || 2000;
+          document.querySelectorAll(".radius-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          if (activeCoords) restartTyping(computeNearbyStops(activeCoords.lat, activeCoords.lng, activeRadiusM));
+        });
+      });
+
+      geoBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) return;
+        geoBtnLabel.textContent = curLang === "en" ? "Locating…" : "Mencari…";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            activeCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            const nearby = computeNearbyStops(activeCoords.lat, activeCoords.lng, activeRadiusM);
+            geoBtn.classList.add("is-active");
+            geoBtnLabel.textContent = curLang === "en" ? `${nearby.length} stops nearby` : `${nearby.length} halte sekitar`;
+            restartTyping(nearby);
+          },
+          () => { geoBtnLabel.textContent = COPY[curLang].geo_btn; },
+          { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 }
+        );
+      });
+
+      /* -------------------------------------------------------------------
+         5. Fluid Spring-Damped 3D Hero Morph (Laptop <-> Smartphone)
+         ------------------------------------------------------------------- */
+      const stage = document.getElementById("device-stage");
+      const rig = document.getElementById("stage-rig");
+      const hwLaptop = stage.querySelector(".hw-laptop");
+      const hwPhone = stage.querySelector(".hw-phone");
+      let currentDevice = "laptop";
+      let autoTimer = null;
+
+      function setDevice(mode) {
+        currentDevice = mode === "phone" ? "phone" : "laptop";
+        stage.dataset.device = currentDevice;
+        const isPhone = currentDevice === "phone";
+        hwLaptop.setAttribute("aria-hidden", String(isPhone));
+        hwPhone.setAttribute("aria-hidden", String(!isPhone));
+      }
+
+      function scheduleAutoMorph() {
+        clearInterval(autoTimer);
+        if (REDUCED_MOTION) return;
+        autoTimer = setInterval(() => setDevice(currentDevice === "laptop" ? "phone" : "laptop"), 5600);
+      }
+
+      stage.addEventListener("click", () => {
+        setDevice(currentDevice === "laptop" ? "phone" : "laptop");
+        scheduleAutoMorph();
+      });
+      scheduleAutoMorph();
+
+      if (!REDUCED_MOTION) {
+        let targetX = 0, targetY = 0, curX = 0, curY = 0, velX = 0, velY = 0;
+        let pointerActive = false;
+        let physicsRaf = 0;
+        stage.addEventListener("pointermove", (e) => {
+          const rect = stage.getBoundingClientRect();
+          pointerActive = true;
+          targetY = (((e.clientX - rect.left) / rect.width) - 0.5) * 20;
+          targetX = -(((e.clientY - rect.top) / rect.height) - 0.5) * 14;
+        });
+        stage.addEventListener("pointerleave", () => { pointerActive = false; targetX = 0; targetY = 0; });
+
+        function step3D(now) {
+          if (document.visibilityState === "hidden") { physicsRaf = 0; return; }
+          const goalX = targetX + (pointerActive ? 0 : Math.cos(now * 0.00068) * 1.6);
+          const goalY = targetY + (pointerActive ? 0 : Math.sin(now * 0.00085) * 3.2);
+          velX = (velX + (goalX - curX) * 0.085) * 0.78;
+          velY = (velY + (goalY - curY) * 0.085) * 0.78;
+          curX += velX;
+          curY += velY;
+          const bob = Math.sin(now * 0.0014) * 5.0;
+          const shadowScale = 1 - (bob / 92);
+          rig.style.setProperty("--tilt-x", curX.toFixed(2) + "deg");
+          rig.style.setProperty("--tilt-y", curY.toFixed(2) + "deg");
+          rig.style.setProperty("--bob-y", bob.toFixed(2) + "px");
+          stage.style.setProperty("--gloss-x", (32 + curY * 2.3).toFixed(1) + "%");
+          stage.style.setProperty("--gloss-y", (22 - curX * 2.3).toFixed(1) + "%");
+          stage.style.setProperty("--shadow-sx", shadowScale.toFixed(3));
+          stage.style.setProperty("--shadow-sy", (0.94 + (1 - shadowScale) * 0.6).toFixed(3));
+          stage.style.setProperty("--shadow-op", (0.86 - (bob / 48)).toFixed(2));
+          physicsRaf = requestAnimationFrame(step3D);
+        }
+        physicsRaf = requestAnimationFrame(step3D);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && !physicsRaf) physicsRaf = requestAnimationFrame(step3D);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         6. Unified Interactive Experience Tabs -> Sync Three.js 3D Stage
+         ------------------------------------------------------------------- */
+      const expBtns = document.querySelectorAll("[data-exp]");
+      const hudPids = document.getElementById("hud-pids-widget");
+      const hudTheme = document.getElementById("hud-theme-widget");
+      const hudLbl = document.getElementById("exp-hud-label");
+
+      function selectExp(key) {
+        activeExp = key;
+        expBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.exp === key)));
+        if (hudLbl) hudLbl.textContent = HUD_LABELS[curLang][key] || "";
+        if (hudPids) hudPids.hidden = key !== "pids";
+        if (hudTheme) hudTheme.hidden = key !== "theme";
+        if (window.Tipsyn3DStage) window.Tipsyn3DStage.setMode(key);
+      }
+
+      expBtns.forEach((b) => b.addEventListener("click", () => selectExp(b.dataset.exp)));
+
+      /* -------------------------------------------------------------------
+         7. On-Demand Real Screenshots Modal (<dialog closedby="any"> + Fallback)
+         ------------------------------------------------------------------- */
+      const PROOF_SETS = {
+        app: [
+          { src: "assets/showcase/app_1_map.webp", t: "Peta Armada Realtime Jakarta" },
+          { src: "assets/showcase/app_2_nav.webp", t: "Perencana Perjalanan Multi-Moda" },
+          { src: "assets/showcase/app_6_live_nav.webp", t: "Panduan Perjalanan & Pengingat Turun" },
+          { src: "assets/showcase/app_3_detail.webp", t: "Detail Armada, Sasis & Operator" },
+          { src: "assets/showcase/app_4_pids.webp", t: "Layar PIDS In-Bus 9:16" },
+          { src: "assets/showcase/app_5_obu.webp", t: "Tracker OBU Mandiri Android" }
+        ],
+        web: [
+          { src: "assets/showcase/web_1_dashboard.webp", t: "Web Dashboard & Perencana Multi-Titik" },
+          { src: "assets/showcase/web_3_obu3d.webp", t: "Simulasi 3D & 11 Karoseri Armada" },
+          { src: "assets/showcase/web_2_pids.webp", t: "Layar PIDS Multi-Rasio (16:9 / 21:9)" },
+          { src: "assets/showcase/web_4_shuttle.webp", t: "Jelajah Koridor & Shuttle Dashboard" }
+        ]
+      };
+
+      const lb = document.getElementById("shot-lightbox");
+      const lbImg = document.getElementById("lb-img");
+      const lbCap = document.getElementById("lb-caption");
+      const lbCnt = document.getElementById("lb-counter");
+      const lbTabApp = document.getElementById("lb-tab-app");
+      const lbTabWeb = document.getElementById("lb-tab-web");
+      let lbSet = "app";
+      let lbIdx = 0;
+
+      function renderLb() {
+        const list = PROOF_SETS[lbSet];
+        lbIdx = ((lbIdx % list.length) + list.length) % list.length;
+        const item = list[lbIdx];
+        lbImg.src = item.src;
+        lbImg.alt = item.t;
+        lbCap.textContent = item.t;
+        lbCnt.textContent = `${lbIdx + 1} / ${list.length}`;
+        lbTabApp.setAttribute("aria-selected", String(lbSet === "app"));
+        lbTabWeb.setAttribute("aria-selected", String(lbSet === "web"));
+      }
+
+      function openProof(which) {
+        lbSet = which === "web" ? "web" : "app";
+        lbIdx = 0;
+        renderLb();
+        lb.showModal();
+      }
+
+      document.getElementById("open-proof-app").addEventListener("click", () => openProof("app"));
+      document.getElementById("open-proof-web").addEventListener("click", () => openProof("web"));
+      lbTabApp.addEventListener("click", () => { lbSet = "app"; lbIdx = 0; renderLb(); });
+      lbTabWeb.addEventListener("click", () => { lbSet = "web"; lbIdx = 0; renderLb(); });
+      document.getElementById("lb-prev").addEventListener("click", () => { lbIdx -= 1; renderLb(); });
+      document.getElementById("lb-next").addEventListener("click", () => { lbIdx += 1; renderLb(); });
+      document.getElementById("lb-close").addEventListener("click", () => lb.open && lb.close());
+
+      // Fallback for browsers without <dialog closedby="any"> support
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        lb.addEventListener("click", (event) => {
+          if (event.target !== lb) return;
+          const rect = lb.getBoundingClientRect();
+          const inside =
+            rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+          if (!inside) lb.close();
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         8. Scroll-Driven Entry Fallback (for browsers without animation-timeline: view())
+         ------------------------------------------------------------------- */
+      if (
+        !CSS.supports("(animation-timeline: view()) and (animation-range: entry)") &&
+        window.matchMedia("(prefers-reduced-motion: no-preference)").matches &&
+        "IntersectionObserver" in window
+      ) {
+        const cards = document.querySelectorAll(".scroll-card");
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.style.opacity = "1";
+              entry.target.style.transform = "none";
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        cards.forEach((el) => {
+          el.style.transition = "opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
+          obs.observe(el);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         9. Init Language + Interactive GTFS/Rail Demo
+         ------------------------------------------------------------------- */
+      applyLang(curLang);
+      if (window.TipsynDemo) {
+        window.TipsynDemo.setDark(isCurrentlyDark());
+        window.TipsynDemo.setLang(curLang);
+        window.TipsynDemo.init();
+      }
+    })();
+  </script>
+<script>setTimeout(function(){var m=(location.hash||'#map').slice(1);var b=document.querySelector('[data-exp="'+m+'"]');if(b)b.click();document.getElementById('pengalaman').scrollIntoView();},300);</script></body>
+</html>

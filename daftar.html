@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("tipsyn-beta-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
+    } catch (e) {}
+  </script>
+  <title>Pendaftaran Closed Beta — Tipsyn</title>
+  <meta name="description" content="Daftar akses Closed Beta Tipsyn untuk uji coba pelacakan transportasi umum Jakarta, PIDS, dan simulasi 3D.">
+  <link rel="icon" type="image/png" href="assets/Icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    /* =====================================================================
+       Design Tokens & Color Scheme Mapping (light-dark + <meta> reflection)
+       ===================================================================== */
+    :root {
+      color-scheme: light dark;
+
+      --bg-canvas: light-dark(#f2f5fa, #0b0f17);
+      --bg-surface: light-dark(#ffffff, #131924);
+      --bg-surface-tonal: light-dark(#f6f8fc, #1a2232);
+      --bg-input: light-dark(#f8fafc, #0f1520);
+      --bg-input-readonly: light-dark(#eef2f7, #161e2c);
+
+      --border-subtle: light-dark(#dde3ee, #243045);
+      --border-strong: light-dark(#c5d0e2, #34445f);
+
+      --text-primary: light-dark(#0f172a, #f1f5f9);
+      --text-secondary: light-dark(#475569, #94a3b8);
+      --text-muted: light-dark(#64748b, #7f91aa);
+
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-fg: #ffffff;
+      --accent-text: light-dark(#1d4ed8, #93c5fd);
+      --accent-soft: light-dark(#eff6ff, #172546);
+      --accent-border: light-dark(#bfdbfe, #2c4a86);
+
+      --err-text: light-dark(#b91c1c, #fca5a5);
+      --err-border: light-dark(#dc2626, #f87171);
+      --err-bg: light-dark(#fef2f2, #2b1417);
+
+      --ok-text: light-dark(#15803d, #86efac);
+      --ok-border: light-dark(#16a34a, #4ade80);
+      --ok-bg: light-dark(#f0fdf4, #11261b);
+
+      --warn-text: light-dark(#a16207, #fde047);
+      --warn-border: light-dark(#ca8a04, #eab308);
+      --warn-bg: light-dark(#fefce8, #27200e);
+
+      --sidebar-bg: #111827;
+      --sidebar-card: #192234;
+      --sidebar-border: #263248;
+      --sidebar-text: #f8fafc;
+      --sidebar-muted: #94a3b8;
+
+      --radius-card: 24px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+
+      --shadow-card: light-dark(0 1px 2px rgba(15, 23, 42, 0.04), none);
+      --shadow-dialog: 0 24px 48px rgba(2, 6, 23, 0.35);
+
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-transit: "PT Sans", var(--font-sans);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Non-color branching for theme toggle icon/label without JS */
+    .theme-toggle .when-light { display: inline-flex; align-items: center; gap: 8px; }
+    .theme-toggle .when-dark { display: none; align-items: center; gap: 8px; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-light {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-dark {
+        display: inline-flex;
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-light {
+      display: none;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-dark {
+      display: inline-flex;
+    }
+
+    /* =====================================================================
+       Reset & Base
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Visually hidden utility (keeps element in accessibility tree) */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      z-index: 100;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       Split-Column Material You Shell (Desktop) + Mobile Top Bar
+       ===================================================================== */
+    .mobile-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+
+    .mobile-topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mobile-topbar-brand img {
+      height: 22px;
+      width: auto;
+    }
+
+    .mobile-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 100dvh;
+    }
+
+    .sidebar {
+      display: none;
+    }
+
+    .main-pane {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-topbar {
+        display: none;
+      }
+
+      .app-shell {
+        grid-template-columns: 368px minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 28px 24px 24px;
+        background: var(--sidebar-bg);
+        color: var(--sidebar-text);
+        border-right: 1px solid var(--sidebar-border);
+      }
+
+      .main-pane {
+        padding: 36px 40px 80px;
+      }
+    }
+
+    /* =====================================================================
+       Sidebar Content (Dark Transit Navy Panel)
+       ===================================================================== */
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wordmark {
+      height: 26px;
+      width: auto;
+    }
+
+    .batch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .brand-tagline {
+      margin: 0;
+      color: var(--sidebar-muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .sidebar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--sidebar-border);
+      background: var(--sidebar-card);
+      color: var(--sidebar-text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .sidebar-btn:hover {
+      background: #222e44;
+      border-color: #3b4c6b;
+    }
+
+    .sidebar-btn-compact {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: var(--radius-pill);
+    }
+
+    .summary-card {
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--sidebar-card);
+      border: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--sidebar-text);
+    }
+
+    .progress-badge {
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: #3b82f6;
+      transition: width 0.22s ease;
+    }
+
+    .summary-list {
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .summary-item dt {
+      color: var(--sidebar-muted);
+      flex-shrink: 0;
+    }
+
+    .summary-item dd {
+      margin: 0;
+      color: var(--sidebar-text);
+      font-weight: 600;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 190px;
+    }
+
+    .summary-item dd.is-empty {
+      color: #64748b;
+      font-weight: 400;
+    }
+
+    .quota-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--sidebar-border);
+      font-size: 12.5px;
+      color: var(--sidebar-muted);
+    }
+
+    .quota-strip strong {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .credits-box {
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--sidebar-muted);
+    }
+
+    .credits-box-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .credits-box p {
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .link-btn {
+      align-self: flex-start;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #93c5fd;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--sidebar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .social-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .social-links a {
+      color: var(--sidebar-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .social-links a:hover {
+      color: #ffffff;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--sidebar-border);
+      background: transparent;
+      color: var(--sidebar-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--sidebar-card);
+      color: var(--sidebar-text);
+    }
+
+    /* =====================================================================
+       Main Column Header & Notices
+       ===================================================================== */
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .page-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--accent-text);
+      font-family: var(--font-transit);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .page-header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    .page-header p {
+      margin: 0;
+      color: var(--text-secondary);
+      max-width: 62ch;
+    }
+
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      font-size: 13.5px;
+    }
+
+    .banner[hidden] {
+      display: none;
+    }
+
+    .banner-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .banner.is-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .banner.is-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .banner.is-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .banner.is-info {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+    }
+
+    /* Mobile compact summary strip */
+    .mobile-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+    }
+
+    .mobile-summary-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mobile-summary-meta strong {
+      font-size: 13.5px;
+    }
+
+    .mobile-summary-meta span {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-summary {
+        display: none;
+      }
+    }
+
+    /* =====================================================================
+       Material You Form Cards
+       ===================================================================== */
+    .beta-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .m3-card {
+      padding: 24px;
+      border-radius: var(--radius-card);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .m3-card {
+        padding: 28px;
+      }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .step-badge {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      font-family: var(--font-transit);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-badge.is-complete {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .card-header h2 {
+      margin: 0 0 2px;
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    .card-header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Google Sign-In Verification Panel */
+    .google-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface-tonal);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .google-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .google-box-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .google-box-desc {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .google-btn-slot {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+    }
+
+    .google-verified {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+    }
+
+    .google-verified[hidden] {
+      display: none;
+    }
+
+    .google-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .google-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      object-fit: cover;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .google-user-meta {
+      min-width: 0;
+    }
+
+    .google-user-meta strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .google-user-meta span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--ok-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-ghost-sm {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost-sm:hover {
+      background: var(--bg-surface-tonal);
+    }
+
+    /* =====================================================================
+       Form Fields, Hints Above Input & :user-invalid Validation
+       ===================================================================== */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .field-grid.two-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .req-mark {
+      color: var(--err-text);
+      margin-left: 2px;
+    }
+
+    /* Format hints placed ABOVE inputs so autofill popovers don't cover them */
+    .field-hint {
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .field-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .text-input,
+    .textarea-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14.5px;
+      line-height: 1.45;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .text-input::placeholder,
+    .textarea-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:focus,
+    .textarea-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--bg-surface);
+    }
+
+    .text-input[readonly] {
+      background: var(--bg-input-readonly);
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+
+    .textarea-input {
+      resize: vertical;
+      min-height: 110px;
+    }
+
+    /* :is() keeps the rule working where :user-invalid isn't supported */
+    .text-input:is(:user-invalid, .user-invalid-fallback),
+    .textarea-input:is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--err-border);
+      background-color: var(--err-bg);
+    }
+
+    .text-input:is(:user-valid, .user-valid-fallback):not([readonly]):not(:placeholder-shown),
+    .textarea-input:is(:user-valid, .user-valid-fallback):not(:placeholder-shown) {
+      border-color: var(--ok-border);
+    }
+
+    .error-msg {
+      display: none;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 6px;
+      color: var(--err-text);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .err-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: inline-flex;
+    }
+
+    :is(:user-invalid, .user-invalid-fallback) + .error-msg,
+    :is(:user-invalid, .user-invalid-fallback) ~ .error-msg {
+      display: flex;
+    }
+
+    /* =====================================================================
+       Radio Cards & Selectable Chips
+       ===================================================================== */
+    .choice-fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .choice-fieldset legend {
+      padding: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .radio-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    @media (min-width: 640px) {
+      .radio-grid.two-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .radio-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-surface-tonal);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .radio-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .radio-card:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .radio-card:has(input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .radio-card input[type="radio"] {
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .radio-card-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .radio-card-copy strong {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .radio-card-copy span {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .choice-fieldset:has(input:is(:user-invalid, .user-invalid-fallback)) > .error-msg,
+    .choice-fieldset.has-error > .error-msg {
+      display: flex;
+    }
+
+    .choice-fieldset:has(input:is(:user-invalid, .user-invalid-fallback)) .radio-card,
+    .choice-fieldset.has-error .radio-card {
+      border-color: var(--err-border);
+    }
+
+    /* Filter Chips (Checkboxes) */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .chip-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-surface-tonal);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .chip-option:hover {
+      border-color: var(--border-strong);
+    }
+
+    .chip-option:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .chip-option input[type="checkbox"] {
+      margin: 0;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Consent Checkbox */
+    .consent-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-surface-tonal);
+      cursor: pointer;
+    }
+
+    .consent-row:has(input:is(:user-invalid, .user-invalid-fallback)) {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+
+    .consent-row input[type="checkbox"] {
+      margin: 3px 0 0;
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .consent-text {
+      font-size: 13.5px;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .consent-wrap:has(input:is(:user-invalid, .user-invalid-fallback)) > .error-msg,
+    .consent-wrap.has-error > .error-msg {
+      display: flex;
+    }
+
+    .inline-link-btn {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--accent-text);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* =====================================================================
+       Submit Actions & Mobile Footer
+       ===================================================================== */
+    .submit-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 22px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface-tonal);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .mobile-footer {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .mobile-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-footer .theme-toggle {
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .mobile-footer .theme-toggle:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-footer {
+        display: none;
+      }
+    }
+
+    /* =====================================================================
+       Native <dialog closedby="any"> Modals
+       ===================================================================== */
+    dialog.m3-dialog {
+      width: min(520px, calc(100vw - 28px));
+      max-height: calc(100dvh - 36px);
+      padding: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-dialog);
+      overflow: hidden;
+    }
+
+    dialog.m3-dialog::backdrop {
+      background-color: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(3px);
+    }
+
+    .dialog-inner {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 36px);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .dialog-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .dialog-close {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-tonal);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dialog-close:hover {
+      background: var(--border-subtle);
+    }
+
+    .dialog-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dialog-foot {
+      padding: 14px 22px 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-result {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-tonal);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-result[hidden] {
+      display: none;
+    }
+
+    .status-badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .status-badge.is-acc {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .status-badge.is-pending {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .status-badge.is-rejected {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid var(--err-border);
+    }
+
+    .status-kv {
+      margin: 0;
+      display: grid;
+      gap: 6px;
+      font-size: 13.5px;
+    }
+
+    .status-kv div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-kv dt {
+      color: var(--text-secondary);
+    }
+
+    .status-kv dd {
+      margin: 0;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .credits-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .reg-code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-tonal);
+      border: 1px dashed var(--border-strong);
+      font-family: var(--font-transit);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-form" class="skip-link visually-hidden">Langsung ke formulir pendaftaran</a>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-topbar">
+    <div class="mobile-topbar-brand">
+      <a href="index.html" aria-label="Beranda Tipsyn"><img src="assets/Text_White_trim.png" alt="Tipsyn"></a>
+      <span class="batch-pill js-batch-label">Gelombang 1</span>
+    </div>
+    <div class="mobile-topbar-actions">
+      <button type="button" class="sidebar-btn sidebar-btn-compact js-open-status">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        Cek Status
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Desktop Left Sidebar -->
+    <aside class="sidebar" aria-label="Ringkasan pendaftaran dan informasi program">
+      <div class="brand-header">
+        <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#93c5fd;margin-bottom:2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          Kembali ke Beranda Tipsyn
+        </a>
+        <div class="brand-row">
+          <img src="assets/Text_White_trim.png" alt="Tipsyn" class="brand-wordmark">
+          <span class="batch-pill js-batch-label">Gelombang 1</span>
+        </div>
+        <p class="brand-tagline">
+          Pendaftaran akses awal Closed Beta untuk dashboard pelacakan bus, PIDS, dan simulasi 3D transportasi Jakarta.
+        </p>
+      </div>
+
+      <button type="button" class="sidebar-btn js-open-status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        Cek Status ACC
+      </button>
+
+      <!-- Live Summary Card -->
+      <section class="summary-card" aria-labelledby="summary-heading">
+        <div class="summary-head">
+          <h2 id="summary-heading" class="summary-title">Ringkasan Pendaftaran</h2>
+          <span id="summary-progress-text" class="progress-badge tabular-nums">0/4 siap</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="summary-progress-bar" class="progress-fill"></div>
+        </div>
+        <dl class="summary-list">
+          <div class="summary-item">
+            <dt>Akun Google</dt>
+            <dd id="sum-email" class="is-empty">Belum diisi</dd>
+          </div>
+          <div class="summary-item">
+            <dt>Mengetahui dari</dt>
+            <dd id="sum-sumber" class="is-empty">Belum dipilih</dd>
+          </div>
+          <div class="summary-item">
+            <dt>Perangkat</dt>
+            <dd id="sum-perangkat" class="is-empty">Belum dipilih</dd>
+          </div>
+          <div class="summary-item">
+            <dt>Komitmen kritik</dt>
+            <dd id="sum-komitmen" class="is-empty">Belum dipilih</dd>
+          </div>
+        </dl>
+        <div class="quota-strip">
+          <span>Kuota gelombang</span>
+          <strong class="js-quota-text tabular-nums">Memuat kuota...</strong>
+        </div>
+      </section>
+
+      <!-- Tracking Source Credits Box -->
+      <section class="credits-box" aria-labelledby="credits-sidebar-title">
+        <h2 id="credits-sidebar-title" class="credits-box-title">Kredit Sumber Tracking</h2>
+        <p>
+          Tipsyn adalah proyek komunitas independen (bukan aplikasi resmi PT Transportasi Jakarta) yang merujuk sumber 168Railway Realtime, GTFS, OpenStreetMap, dan CARTO.
+        </p>
+        <button type="button" class="link-btn js-open-credits">
+          Ketentuan &amp; daftar kredit
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </button>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div class="social-links js-social-links"></div>
+        <button type="button" class="theme-toggle js-theme-toggle">
+          <span class="when-light">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span class="visually-hidden">Beralih ke tema </span>Gelap
+          </span>
+          <span class="when-dark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span class="visually-hidden">Beralih ke tema </span>Terang
+          </span>
+        </button>
+      </footer>
+    </aside>
+
+    <!-- Main Form Column -->
+    <main id="main-form" class="main-pane">
+      <div class="page-header">
+        <div class="page-kicker">
+          <span>Closed Beta Tipsyn</span>
+          <span aria-hidden="true">·</span>
+          <span class="js-batch-label">Gelombang 1</span>
+        </div>
+        <h1>Pendaftaran Tester Closed Beta</h1>
+        <p>
+          Masuk dengan akun Google agar alamat Gmail terverifikasi tanpa salah ketik, lalu lengkapi keempat bagian di bawah ini untuk peninjauan akses.
+        </p>
+      </div>
+
+      <!-- Mobile Summary Strip -->
+      <div class="mobile-summary">
+        <div class="mobile-summary-meta">
+          <strong class="tabular-nums">Kelengkapan: <span id="mobile-progress-text">0/4 bagian</span></strong>
+          <span class="js-quota-text tabular-nums">Memuat kuota...</span>
+        </div>
+        <button type="button" class="btn-ghost-sm js-open-credits">Kredit &amp; info</button>
+      </div>
+
+      <!-- Status Banners (Registration Closed / Setup Notice) -->
+      <div id="closed-banner" class="banner is-warn" role="status" hidden>
+        <svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 8v4"></path>
+          <path d="M12 16h.01"></path>
+        </svg>
+        <div>
+          <strong>Pendaftaran gelombang ini sedang ditutup.</strong> Anda tetap dapat mengecek status pendaftaran sebelumnya melalui tombol Cek Status ACC.
+        </div>
+      </div>
+
+      <div id="setup-notice" class="banner is-info" hidden>
+        <svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 16v-4"></path>
+          <path d="M12 8h.01"></path>
+        </svg>
+        <div>
+          <strong>Mode pratinjau lokal:</strong> <code>SCRIPT_URL</code> di <code>config.js</code> belum diisi URL Web App Google Apps Script. Lihat panduan pemasangan Spreadsheet untuk mengaktifkan penyimpanan langsung ke Google Sheets.
+        </div>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="betaForm" class="beta-form" name="tipsyn-closed-beta" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="tipsyn-closed-beta">
+        <p class="visually-hidden">
+          <label>Biarkan kosong: <input name="bot-field" tabindex="-1" autocomplete="off"></label>
+        </p>
+
+        <!-- CARD 1: Identitas & Akun Google -->
+        <section class="m3-card" aria-labelledby="card-1-title">
+          <div class="card-header">
+            <span id="step-badge-1" class="step-badge tabular-nums">1</span>
+            <div>
+              <h2 id="card-1-title">Akun Google &amp; Identitas</h2>
+              <p>Gunakan akun Gmail yang sama dengan akun login di aplikasi Tipsyn agar status ACC langsung terbaca otomatis.</p>
+            </div>
+          </div>
+
+          <div class="google-box">
+            <div class="google-box-head">
+              <div>
+                <p class="google-box-title">Verifikasi dengan Google (disarankan)</p>
+                <p class="google-box-desc" id="google-helper-text">Mengisi alamat email otomatis dan mencegah salah ketik saat pengecekan ACC di server.</p>
+              </div>
+              <div id="google-signin-slot" class="google-btn-slot"></div>
+            </div>
+
+            <div id="google-verified-box" class="google-verified" hidden>
+              <div class="google-user">
+                <img id="google-avatar" class="google-avatar" src="assets/Icon_Circle.png" alt="">
+                <div class="google-user-meta">
+                  <strong id="google-user-name">Pengguna Google</strong>
+                  <span id="google-user-email">email@gmail.com</span>
+                </div>
+              </div>
+              <button type="button" id="google-reset-btn" class="btn-ghost-sm">Ganti akun</button>
+            </div>
+          </div>
+
+          <div class="field-grid two-col">
+            <div class="field">
+              <label class="field-label" for="nama">
+                Nama lengkap atau panggilan<span class="req-mark" aria-hidden="true">*</span>
+              </label>
+              <span id="nama-hint" class="field-hint">Minimal 2 karakter, dipakai untuk menyapa di panel beta.</span>
+              <input
+                type="text"
+                id="nama"
+                name="nama"
+                class="text-input"
+                required
+                minlength="2"
+                maxlength="80"
+                autocomplete="name"
+                placeholder="Contoh: Raka Mahendra"
+                aria-describedby="nama-hint"
+                data-error="nama-error"
+              >
+              <div id="nama-error" class="error-msg">
+                <span role="img" aria-label="Kesalahan" class="err-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+                </span>
+                <span>Masukkan nama lengkap atau nama panggilan minimal 2 karakter.</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="email">
+                Alamat Gmail untuk login Tipsyn<span class="req-mark" aria-hidden="true">*</span>
+              </label>
+              <span id="email-hint" class="field-hint">Format: nama@gmail.com. Harus sama persis saat masuk ke aplikasi.</span>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="text-input"
+                required
+                pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+                autocomplete="email"
+                inputmode="email"
+                placeholder="nama@gmail.com"
+                aria-describedby="email-hint"
+                data-error="email-error"
+              >
+              <div id="email-error" class="error-msg">
+                <span role="img" aria-label="Kesalahan" class="err-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+                </span>
+                <span>Masukkan alamat email yang valid dengan format nama@gmail.com.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="kontak">Akun media sosial atau kontak (opsional)</label>
+            <span id="kontak-hint" class="field-hint">Misalnya @username Instagram, X, atau Telegram bila berkenan dihubungi saat ada pembaruan uji coba.</span>
+            <input
+              type="text"
+              id="kontak"
+              name="kontak"
+              class="text-input"
+              maxlength="80"
+              placeholder="@username (IG / X / Telegram)"
+              aria-describedby="kontak-hint"
+            >
+          </div>
+        </section>
+
+        <!-- CARD 2: Sumber Informasi & Profil Perjalanan -->
+        <section class="m3-card" aria-labelledby="card-2-title">
+          <div class="card-header">
+            <span id="step-badge-2" class="step-badge tabular-nums">2</span>
+            <div>
+              <h2 id="card-2-title">Sumber Informasi &amp; Profil Perjalanan</h2>
+              <p>Membantu kami memahami dari mana Anda mengenal Tipsyn serta kebiasaan perjalanan harian Anda.</p>
+            </div>
+          </div>
+
+          <fieldset class="choice-fieldset" id="sumber-fieldset">
+            <legend>Dari mana Anda mengetahui aplikasi Tipsyn<span class="req-mark" aria-hidden="true">*</span></legend>
+            <span id="sumber-hint" class="field-hint">Pilih satu sumber utama pertama kali Anda melihat informasi tentang Tipsyn.</span>
+            <div class="radio-grid two-col">
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="Media Sosial (IG / TikTok)" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>Media Sosial (IG / TikTok)</strong>
+                  <span>Reels, story, atau postingan pendek</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="X (Twitter)" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>X (Twitter)</strong>
+                  <span>Utas atau balasan seputar transportasi</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="GitHub / Blog" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>GitHub atau Blog</strong>
+                  <span>Repositori, dokumentasi, atau halaman profil proyek</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="Komunitas Transportasi" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>Komunitas Transportasi</strong>
+                  <span>Grup Telegram, Discord, forum pecinta bus/kereta</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="Teman / Rekan" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>Teman atau Rekan</strong>
+                  <span>Rekomendasi langsung dari kenalan</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sumber" value="Lainnya" required aria-describedby="sumber-hint" data-error="sumber-error">
+                <span class="radio-card-copy">
+                  <strong>Sumber Lainnya</strong>
+                  <span>Tuliskan detail singkat di kolom bawah</span>
+                </span>
+              </label>
+            </div>
+            <div id="sumber-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Pilih salah satu sumber tempat Anda mengetahui Tipsyn.</span>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label class="field-label" for="sumber_detail">Detail sumber informasi (opsional)</label>
+            <span id="sumber-detail-hint" class="field-hint">Misalnya nama akun, komunitas, atau tautan tempat Anda menemukan Tipsyn.</span>
+            <input
+              type="text"
+              id="sumber_detail"
+              name="sumber_detail"
+              class="text-input"
+              maxlength="120"
+              placeholder="Contoh: Grup komunitas transportasi Jakarta"
+              aria-describedby="sumber-detail-hint"
+            >
+          </div>
+
+          <fieldset class="choice-fieldset" id="perangkat-fieldset">
+            <legend>Perangkat utama yang akan digunakan<span class="req-mark" aria-hidden="true">*</span></legend>
+            <span id="perangkat-hint" class="field-hint">Membantu kami memprioritaskan pengujian tata letak dan performa.</span>
+            <div class="radio-grid two-col">
+              <label class="radio-card">
+                <input type="radio" name="perangkat" value="Aplikasi Android" required aria-describedby="perangkat-hint" data-error="perangkat-error">
+                <span class="radio-card-copy">
+                  <strong>Aplikasi Android</strong>
+                  <span>Penggunaan harian di ponsel Android</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="perangkat" value="Browser HP" required aria-describedby="perangkat-hint" data-error="perangkat-error">
+                <span class="radio-card-copy">
+                  <strong>Browser HP (Mobile Web)</strong>
+                  <span>Chrome / Safari di Android atau iOS</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="perangkat" value="Browser Desktop" required aria-describedby="perangkat-hint" data-error="perangkat-error">
+                <span class="radio-card-copy">
+                  <strong>Browser Desktop / Laptop</strong>
+                  <span>Pantauan layar lebar &amp; simulasi 3D</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="perangkat" value="HP & Desktop" required aria-describedby="perangkat-hint" data-error="perangkat-error">
+                <span class="radio-card-copy">
+                  <strong>Keduanya (HP &amp; Desktop)</strong>
+                  <span>Bergantian saat di jalan dan di rumah</span>
+                </span>
+              </label>
+            </div>
+            <div id="perangkat-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Pilih perangkat utama yang akan Anda gunakan.</span>
+            </div>
+          </fieldset>
+
+          <fieldset class="choice-fieldset">
+            <legend>Moda transportasi yang sering digunakan (opsional)</legend>
+            <span class="field-hint">Pilih satu atau lebih moda yang biasa Anda naiki sehari-hari.</span>
+            <div class="chip-group">
+              <label class="chip-option"><input type="checkbox" name="moda" value="Transjakarta BRT"> Transjakarta BRT</label>
+              <label class="chip-option"><input type="checkbox" name="moda" value="Non-BRT / Metrotrans / Minitrans"> Non-BRT / Metrotrans / Minitrans</label>
+              <label class="chip-option"><input type="checkbox" name="moda" value="LRT Jakarta"> LRT Jakarta</label>
+              <label class="chip-option"><input type="checkbox" name="moda" value="KRL Commuter Line"> KRL Commuter Line</label>
+              <label class="chip-option"><input type="checkbox" name="moda" value="MRT Jakarta"> MRT Jakarta</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- CARD 3: Alasan & Ekspektasi Uji Coba -->
+        <section class="m3-card" aria-labelledby="card-3-title">
+          <div class="card-header">
+            <span id="step-badge-3" class="step-badge tabular-nums">3</span>
+            <div>
+              <h2 id="card-3-title">Alasan &amp; Ekspektasi Uji Coba</h2>
+              <p>Ceritakan apa yang membuat Anda tertarik mencoba Tipsyn selama masa Closed Beta.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="alasan">
+              Mengapa Anda ingin mencoba Tipsyn<span class="req-mark" aria-hidden="true">*</span>
+            </label>
+            <span id="alasan-hint" class="field-hint">Tulis minimal 20 karakter. Anda bisa menyebutkan koridor rutin, fitur pelacakan, atau simulasi 3D yang ingin diuji.</span>
+            <textarea
+              id="alasan"
+              name="alasan"
+              class="textarea-input"
+              required
+              minlength="20"
+              maxlength="800"
+              rows="4"
+              placeholder="Contoh: Saya rutin naik Koridor 1 dan 7F setiap hari kerja dan ingin mencoba akurasi pelacakan armada serta tampilan PIDS."
+              aria-describedby="alasan-hint"
+              data-error="alasan-error"
+            ></textarea>
+            <div id="alasan-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Tuliskan alasan Anda mencoba Tipsyn minimal 20 karakter.</span>
+            </div>
+            <div class="field-meta-row">
+              <span>Semakin spesifik, semakin membantu proses seleksi gelombang beta.</span>
+              <span id="alasan-counter" class="tabular-nums">0 / 20 min</span>
+            </div>
+          </div>
+
+          <fieldset class="choice-fieldset">
+            <legend>Fitur yang paling ingin Anda coba (opsional)</legend>
+            <span class="field-hint">Pilih beberapa fitur yang menjadi fokus utama Anda.</span>
+            <div class="chip-group">
+              <label class="chip-option"><input type="checkbox" name="fitur_minat" value="Live Tracking & Peta"> Live Tracking &amp; Peta</label>
+              <label class="chip-option"><input type="checkbox" name="fitur_minat" value="PIDS Layar Bus & Halte"> PIDS Layar Bus &amp; Halte</label>
+              <label class="chip-option"><input type="checkbox" name="fitur_minat" value="Navigasi & LRTJ"> Navigasi &amp; LRTJ</label>
+              <label class="chip-option"><input type="checkbox" name="fitur_minat" value="Simulasi 3D OBU"> Simulasi 3D OBU</label>
+              <label class="chip-option"><input type="checkbox" name="fitur_minat" value="Studio Peta & Halte"> Studio Peta &amp; Halte</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- CARD 4: Komitmen Aspirasi, Kritik & Persetujuan -->
+        <section class="m3-card" aria-labelledby="card-4-title">
+          <div class="card-header">
+            <span id="step-badge-4" class="step-badge tabular-nums">4</span>
+            <div>
+              <h2 id="card-4-title">Komitmen Aspirasi, Kritik &amp; Persetujuan</h2>
+              <p>Masukan dari peserta Closed Beta menjadi dasar utama perbaikan sebelum dirilis untuk publik.</p>
+            </div>
+          </div>
+
+          <fieldset class="choice-fieldset" id="komitmen-fieldset">
+            <legend>Apakah Anda bersedia turut membantu lewat aspirasi, kritik, dan survei selama Closed Beta<span class="req-mark" aria-hidden="true">*</span></legend>
+            <span id="komitmen-hint" class="field-hint">Pilih tingkat partisipasi yang paling sesuai dengan kesediaan waktu Anda.</span>
+            <div class="radio-grid">
+              <label class="radio-card">
+                <input type="radio" name="komitmen" value="Aktif memberi aspirasi, kritik & mengisi survei" required aria-describedby="komitmen-hint" data-error="komitmen-error">
+                <span class="radio-card-copy">
+                  <strong>Ya, siap aktif memberi aspirasi, kritik, dan mengisi survei singkat</strong>
+                  <span>Bersedia melaporkan kendala data/UI dan menjawab survei evaluasi berkala di aplikasi.</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="komitmen" value="Bersedia sesekali jika menemukan kendala" required aria-describedby="komitmen-hint" data-error="komitmen-error">
+                <span class="radio-card-copy">
+                  <strong>Bersedia memberi masukan sesekali jika menemukan kendala</strong>
+                  <span>Akan mengirim laporan saat menemui bug atau perbedaan data armada di lapangan.</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="komitmen" value="Ingin mencoba terlebih dahulu" required aria-describedby="komitmen-hint" data-error="komitmen-error">
+                <span class="radio-card-copy">
+                  <strong>Ingin mencoba terlebih dahulu</strong>
+                  <span>Tetap dapat mendaftar; masukan tetap sangat dihargai kapan pun Anda siap.</span>
+                </span>
+              </label>
+            </div>
+            <div id="komitmen-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Pilih salah satu pilihan komitmen partisipasi selama Closed Beta.</span>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label class="field-label" for="catatan_awal">Aspirasi atau catatan awal (opsional)</label>
+            <span id="catatan-hint" class="field-hint">Ada usulan fitur, tampilan PIDS, atau koridor tertentu yang ingin segera diperhatikan?</span>
+            <textarea
+              id="catatan_awal"
+              name="catatan_awal"
+              class="textarea-input"
+              maxlength="500"
+              rows="3"
+              placeholder="Opsional: tulis masukan awal Anda di sini..."
+              aria-describedby="catatan-hint"
+            ></textarea>
+          </div>
+
+          <div class="consent-wrap" id="persetujuan-wrap">
+            <label class="consent-row">
+              <input
+                type="checkbox"
+                id="persetujuan"
+                name="persetujuan"
+                value="setuju"
+                required
+                data-error="persetujuan-error"
+              >
+              <span class="consent-text">
+                Saya memahami bahwa Tipsyn berada pada tahap Closed Beta, akses diaktifkan bertahap setelah status ACC di server, dan saya telah meninjau
+                <button type="button" class="inline-link-btn js-open-credits">ketentuan serta kredit sumber tracking</button>.
+              </span>
+            </label>
+            <div id="persetujuan-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Centang persetujuan ketentuan Closed Beta sebelum mengirim pendaftaran.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Submit Area -->
+        <div class="submit-card">
+          <div id="form-feedback" class="banner" role="status" hidden></div>
+          <button type="submit" id="submitBtn" class="btn-primary">
+            <span id="submitBtnLabel">Kirim Pendaftaran Closed Beta</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Mobile Footer -->
+      <footer class="mobile-footer">
+        <p style="margin:0;">
+          Tipsyn adalah proyek komunitas independen — bukan aplikasi resmi PT Transportasi Jakarta. Kredit sumber: 168Railway Realtime, GTFS Transjakarta/LRTJ/KRL, OpenStreetMap, dan CARTO.
+        </p>
+        <div class="mobile-footer-row">
+          <div class="social-links js-social-links"></div>
+          <button type="button" class="theme-toggle js-theme-toggle">
+            <span class="when-light">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+              <span class="visually-hidden">Beralih ke tema </span>Gelap
+            </span>
+            <span class="when-dark">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <span class="visually-hidden">Beralih ke tema </span>Terang
+            </span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       DIALOG 1: Cek Status ACC (Native <dialog closedby="any">)
+       ======================================================================= -->
+  <dialog id="status-dialog" class="m3-dialog" closedby="any" aria-labelledby="status-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="status-dialog-title">Cek Status ACC Closed Beta</h2>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Tutup dialog cek status">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <form id="statusForm" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field">
+            <label class="field-label" for="check-email">Alamat Gmail yang didaftarkan</label>
+            <span id="check-email-hint" class="field-hint">Masukkan email yang sama saat mengisi formulir pendaftaran.</span>
+            <input
+              type="email"
+              id="check-email"
+              name="check_email"
+              class="text-input"
+              required
+              pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+              autocomplete="email"
+              placeholder="nama@gmail.com"
+              aria-describedby="check-email-hint"
+              data-error="check-email-error"
+            >
+            <div id="check-email-error" class="error-msg">
+              <span role="img" aria-label="Kesalahan" class="err-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+              </span>
+              <span>Masukkan alamat email yang valid dengan format nama@gmail.com.</span>
+            </div>
+          </div>
+          <button type="submit" id="checkStatusBtn" class="btn-primary">Periksa Status</button>
+        </form>
+
+        <div id="status-result" class="status-result" role="status" hidden></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn-secondary" data-close-dialog>Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =======================================================================
+       DIALOG 2: Ketentuan Closed Beta & Kredit Sumber Tracking
+       ======================================================================= -->
+  <dialog id="credits-dialog" class="m3-dialog" closedby="any" aria-labelledby="credits-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="credits-dialog-title">Ketentuan &amp; Kredit Sumber Tracking</h2>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Tutup dialog ketentuan dan kredit">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div>
+          <h3 style="margin:0 0 8px;font-size:15px;">Ketentuan Uji Coba Closed Beta</h3>
+          <ul class="credits-list">
+            <li>Pendaftaran ditinjau bertahap sesuai kuota server; alamat Gmail yang mendapat status <strong>ACC</strong> otomatis dapat login di aplikasi utama Tipsyn.</li>
+            <li>Data formulir hanya digunakan untuk verifikasi akses Closed Beta, pemetaan kebutuhan fitur, serta distribusi survei peningkatan aplikasi.</li>
+            <li>Karena masih dalam tahap pengembangan, jadwal, posisi armada, atau tampilan 3D sewaktu-waktu dapat mengalami penyesuaian.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 8px;font-size:15px;">Kredit Sumber Tracking &amp; Peta</h3>
+          <ul id="credits-dialog-list" class="credits-list"></ul>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn-secondary" data-close-dialog>Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =======================================================================
+       DIALOG 3: Pendaftaran Diterima
+       ======================================================================= -->
+  <dialog id="success-dialog" class="m3-dialog" closedby="any" aria-labelledby="success-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="success-dialog-title">Pendaftaran Berhasil Diterima</h2>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Tutup dialog konfirmasi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p id="success-lead" style="margin:0;color:var(--text-secondary);">
+          Data pendaftaran Anda sudah tercatat untuk peninjauan Closed Beta Tipsyn.
+        </p>
+        <div class="reg-code-box">
+          <span id="success-reg-id" class="tabular-nums">BETA-0000</span>
+          <button type="button" id="copy-reg-btn" class="btn-ghost-sm">Salin ID</button>
+        </div>
+        <dl class="status-kv">
+          <div>
+            <dt>Email terdaftar</dt>
+            <dd id="success-email">-</dd>
+          </div>
+          <div>
+            <dt>Status saat ini</dt>
+            <dd id="success-status-text">Menunggu peninjauan</dd>
+          </div>
+        </dl>
+        <p style="margin:0;font-size:13px;color:var(--text-secondary);">
+          Anda dapat mengecek status ACC kapan saja lewat tombol <strong>Cek Status ACC</strong> menggunakan alamat email yang sama.
+        </p>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn-secondary" id="open-status-after-submit">Cek Status ACC</button>
+        <button type="button" class="btn-primary" style="width:auto;" data-close-dialog>Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const CFG = window.TIPSYN_BETA_CONFIG || {};
+      const STORAGE_SCHEME_KEY = "tipsyn-beta-scheme";
+
+      const isConfiguredUrl = (val) =>
+        typeof val === "string" &&
+        /^https?:\/\//i.test(val.trim()) &&
+        !val.includes("PASTE_");
+
+      const isConfiguredClientId = (val) =>
+        typeof val === "string" &&
+        val.trim().length > 12 &&
+        !val.includes("PASTE_");
+
+      const HAS_SCRIPT = isConfiguredUrl(CFG.SCRIPT_URL);
+      const HAS_GOOGLE = isConfiguredClientId(CFG.GOOGLE_CLIENT_ID);
+
+      let googleAuthState = {
+        verified: false,
+        email: "",
+        name: "",
+        picture: "",
+        idToken: ""
+      };
+
+      let remoteConfig = {
+        open: true,
+        quota: Number(CFG.QUOTA_DEFAULT) || 100,
+        total: null,
+        remaining: null,
+        batch: CFG.BATCH_LABEL || "Gelombang 1"
+      };
+
+      /* ===================================================================
+         1. Dark Mode Two-State Toggle (follows system default, cross-tab sync)
+         =================================================================== */
+      const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+      const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function readStoredScheme() {
+        try {
+          const val = localStorage.getItem(STORAGE_SCHEME_KEY);
+          return val === "light" || val === "dark" ? val : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function applySchemeToMeta(scheme) {
+        if (metaColorScheme) {
+          metaColorScheme.content = scheme || "light dark";
+        }
+      }
+
+      function toggleColorScheme() {
+        const stored = readStoredScheme();
+        const systemScheme = systemDarkQuery.matches ? "dark" : "light";
+        const currentRendered = stored || systemScheme;
+        const target = currentRendered === "dark" ? "light" : "dark";
+
+        let nextStored = null;
+        if (target !== systemScheme) {
+          nextStored = target;
+          try {
+            localStorage.setItem(STORAGE_SCHEME_KEY, target);
+          } catch (e) {}
+        } else {
+          try {
+            localStorage.removeItem(STORAGE_SCHEME_KEY);
+          } catch (e) {}
+        }
+        applySchemeToMeta(nextStored);
+      }
+
+      document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
+        btn.addEventListener("click", toggleColorScheme);
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_SCHEME_KEY) {
+          const val = e.newValue === "light" || e.newValue === "dark" ? e.newValue : null;
+          applySchemeToMeta(val);
+        }
+      });
+
+      /* ===================================================================
+         2. Accessible Error Announcement + :user-invalid Fallback
+         =================================================================== */
+      const linkError = (el, shown) => {
+        const errorId = el.dataset?.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute("aria-describedby") || "")
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+      };
+
+      const announcer = document.createElement("div");
+      announcer.setAttribute("aria-live", "polite");
+      announcer.classList.add("visually-hidden");
+      document.body.append(announcer);
+      let announceTimer;
+      let announcedField;
+
+      const spokenText = (node) => {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+        copy.querySelectorAll('[role="img"][aria-label]').forEach((n) => {
+          n.replaceWith(`${n.getAttribute("aria-label")}: `);
+        });
+        return copy.textContent.replace(/\s+/g, " ").trim();
+      };
+
+      const announceError = (el) => {
+        const error = document.getElementById(el.dataset?.error || "");
+        if (!error) return;
+        const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : "";
+        clearTimeout(announceTimer);
+        announcer.textContent = "";
+        announcedField = el;
+        announceTimer = setTimeout(() => {
+          announcer.textContent = label + spokenText(error);
+        }, 500);
+      };
+
+      const SUPPORTS_USER_INVALID = CSS.supports("selector(:user-invalid)");
+
+      if (SUPPORTS_USER_INVALID) {
+        const flagged = new WeakSet();
+        const announced = new WeakSet();
+
+        const syncAria = (el, announce = false) => {
+          if (!el || !el.matches?.("input, select, textarea")) return;
+          if (el.type === "hidden" || el.name === "bot-field") return;
+          const invalid = el.matches(":user-invalid");
+          if (invalid) {
+            if (announce && !announced.has(el)) {
+              announceError(el);
+              announced.add(el);
+            }
+            el.setAttribute("aria-invalid", "true");
+            linkError(el, true);
+            flagged.add(el);
+          } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+            el.setAttribute("aria-invalid", "false");
+            linkError(el, false);
+            flagged.delete(el);
+            announced.delete(el);
+            if (announcedField === el) {
+              clearTimeout(announceTimer);
+              announcer.textContent = "";
+            }
+          }
+        };
+
+        document.querySelectorAll("input, select, textarea").forEach((el) => syncAria(el));
+        document.addEventListener("blur", (e) => syncAria(e.target, true), true);
+        document.addEventListener("input", (e) => {
+          if (e.target.hasAttribute?.("aria-invalid")) syncAria(e.target);
+        });
+        document.addEventListener("change", (e) => {
+          syncAria(e.target, true);
+          if (e.target?.type === "radio" && e.target.name && e.target.form) {
+            e.target.form.querySelectorAll(`input[type="radio"][name="${CSS.escape(e.target.name)}"]`).forEach((r) => {
+              if (r !== e.target) syncAria(r, false);
+            });
+          }
+        }, true);
+        document.addEventListener("invalid", (e) => {
+          announced.add(e.target);
+          syncAria(e.target);
+        }, true);
+        document.addEventListener("reset", (e) => {
+          setTimeout(() => [...(e.target.elements || [])].forEach((el) => syncAria(el)));
+        }, true);
+      } else {
+        const UserInvalidFallback = (() => {
+          const dirtyState = new WeakMap();
+          const announced = new WeakSet();
+
+          const updateState = (input, announce = false) => {
+            const isValid = input.validity.valid;
+            input.classList.toggle("user-invalid-fallback", !isValid);
+            input.classList.toggle("user-valid-fallback", isValid);
+            input.setAttribute("aria-invalid", isValid ? "false" : "true");
+            linkError(input, !isValid);
+            const group = input.closest(".choice-fieldset, .consent-wrap");
+            if (group) group.classList.toggle("has-error", !isValid);
+
+            if (!isValid && announce && !announced.has(input)) {
+              announceError(input);
+              announced.add(input);
+            } else if (isValid) {
+              announced.delete(input);
+              if (announcedField === input) {
+                clearTimeout(announceTimer);
+                announcer.textContent = "";
+              }
+            }
+          };
+
+          const handleEvent = (event) => {
+            const input = event.target;
+            if (event.type === "reset") {
+              const controls = input.elements || [];
+              for (const control of controls) {
+                dirtyState.delete(control);
+                announced.delete(control);
+                control.classList.remove("user-invalid-fallback", "user-valid-fallback");
+                if (control.matches?.("input, select, textarea")) {
+                  control.setAttribute("aria-invalid", "false");
+                }
+                if (control.dataset?.error) linkError(control, false);
+              }
+              document.querySelectorAll(".has-error").forEach((g) => g.classList.remove("has-error"));
+              return;
+            }
+
+            if (!input || !input.checkValidity || input.type === "hidden") return;
+
+            if (event.type === "invalid") {
+              announced.add(input);
+              dirtyState.set(input, { hasInteracted: true, hasBlurred: true });
+              updateState(input, false);
+              return;
+            }
+
+            if (event.type === "input" || event.type === "change") {
+              const state = dirtyState.get(input) || { hasInteracted: false, hasBlurred: false };
+              state.hasInteracted = true;
+              dirtyState.set(input, state);
+              if (state.hasBlurred || event.type === "change") {
+                updateState(input, event.type === "change");
+              }
+            } else if (event.type === "blur") {
+              const state = dirtyState.get(input) || { hasInteracted: false, hasBlurred: false };
+              state.hasBlurred = true;
+              dirtyState.set(input, state);
+              if (state.hasInteracted) {
+                updateState(input, true);
+              }
+            }
+          };
+
+          const init = (root = document) => {
+            root.querySelectorAll("input, select, textarea").forEach((el) => {
+              if (el.type !== "hidden" && !el.hasAttribute("aria-invalid")) {
+                el.setAttribute("aria-invalid", "false");
+              }
+            });
+            root.addEventListener("blur", handleEvent, true);
+            root.addEventListener("input", handleEvent);
+            root.addEventListener("change", handleEvent);
+            root.addEventListener("invalid", handleEvent, true);
+            root.addEventListener("reset", handleEvent, true);
+          };
+
+          return { init };
+        })();
+
+        UserInvalidFallback.init(document);
+      }
+
+      /* ===================================================================
+         3. Native <dialog closedby="any"> + Safari Light-Dismiss Fallback
+         =================================================================== */
+      const statusDialog = document.getElementById("status-dialog");
+      const creditsDialog = document.getElementById("credits-dialog");
+      const successDialog = document.getElementById("success-dialog");
+
+      const allDialogs = [statusDialog, creditsDialog, successDialog].filter(Boolean);
+
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        allDialogs.forEach((dialog) => {
+          dialog.addEventListener("click", (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            const isDialogContent =
+              rect.top <= event.clientY &&
+              event.clientY <= rect.top + rect.height &&
+              rect.left <= event.clientX &&
+              event.clientX <= rect.left + rect.width;
+            if (isDialogContent) return;
+            dialog.close();
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const dlg = btn.closest("dialog");
+          if (dlg && dlg.open) dlg.close();
+        });
+      });
+
+      document.querySelectorAll(".js-open-status").forEach((btn) => {
+        btn.addEventListener("click", () => openStatusDialog());
+      });
+
+      document.querySelectorAll(".js-open-credits").forEach((btn) => {
+        btn.addEventListener("click", () => creditsDialog.showModal());
+      });
+
+      function openStatusDialog(prefillEmail) {
+        const checkEmailInput = document.getElementById("check-email");
+        const candidate = prefillEmail || googleAuthState.email || document.getElementById("email").value.trim();
+        if (candidate && !checkEmailInput.value) {
+          checkEmailInput.value = candidate;
+        } else if (prefillEmail) {
+          checkEmailInput.value = prefillEmail;
+        }
+        statusDialog.showModal();
+      }
+
+      /* ===================================================================
+         4. Populate Config, Credits, Social Links & Remote Quota
+         =================================================================== */
+      function renderStaticConfig() {
+        document.querySelectorAll(".js-batch-label").forEach((el) => {
+          el.textContent = remoteConfig.batch;
+        });
+
+        const creditsList = document.getElementById("credits-dialog-list");
+        const items = Array.isArray(CFG.CREDITS) && CFG.CREDITS.length ? CFG.CREDITS : [
+          "Data jadwal & jaringan transportasi umum (GTFS Transjakarta, LRT Jakarta, & KRL Commuter Line)",
+          "Peta dasar & geometri bangunan 3D oleh kontributor OpenStreetMap & CARTO",
+          "Tipsyn adalah proyek independen komunitas — bukan aplikasi resmi PT Transportasi Jakarta"
+        ];
+        creditsList.innerHTML = "";
+        items.forEach((line) => {
+          const li = document.createElement("li");
+          li.textContent = line;
+          creditsList.appendChild(li);
+        });
+
+        const socials = Array.isArray(CFG.SOCIALS) ? CFG.SOCIALS : [];
+        document.querySelectorAll(".js-social-links").forEach((wrap) => {
+          wrap.innerHTML = "";
+          socials.forEach((item) => {
+            if (!item || !item.url) return;
+            const a = document.createElement("a");
+            a.href = item.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = item.label || item.handle || "Tautan";
+            wrap.appendChild(a);
+          });
+        });
+
+        if (!HAS_SCRIPT) {
+          document.getElementById("setup-notice").hidden = false;
+        }
+        updateQuotaUI();
+      }
+
+      function updateQuotaUI() {
+        let label = `Kuota ${remoteConfig.quota} tester`;
+        if (typeof remoteConfig.remaining === "number" && typeof remoteConfig.quota === "number") {
+          label = `Sisa ${Math.max(0, remoteConfig.remaining)} dari ${remoteConfig.quota}`;
+        }
+        document.querySelectorAll(".js-quota-text").forEach((el) => {
+          el.textContent = label;
+        });
+        document.querySelectorAll(".js-batch-label").forEach((el) => {
+          el.textContent = remoteConfig.batch;
+        });
+
+        const closedBanner = document.getElementById("closed-banner");
+        const submitBtn = document.getElementById("submitBtn");
+        if (!remoteConfig.open) {
+          closedBanner.hidden = false;
+          submitBtn.disabled = true;
+          document.getElementById("submitBtnLabel").textContent = "Pendaftaran Gelombang Ini Ditutup";
+        }
+      }
+
+      async function fetchRemoteConfig() {
+        if (!HAS_SCRIPT) return;
+        try {
+          const res = await fetch(`${CFG.SCRIPT_URL}?action=getConfig&t=${Date.now()}`, {
+            method: "GET",
+            redirect: "follow"
+          });
+          const data = await res.json();
+          if (data && data.result === "success") {
+            if (typeof data.open === "boolean") remoteConfig.open = data.open;
+            if (typeof data.quota === "number") remoteConfig.quota = data.quota;
+            if (typeof data.total === "number") remoteConfig.total = data.total;
+            if (typeof data.remaining === "number") remoteConfig.remaining = data.remaining;
+            if (data.batch) remoteConfig.batch = String(data.batch);
+            updateQuotaUI();
+          }
+        } catch (err) {
+          // Silently retain default config when offline or script unreachable
+        }
+      }
+
+      /* ===================================================================
+         5. Google Identity Services Sign-In
+         =================================================================== */
+      function parseJwt(token) {
+        try {
+          const base64Url = token.split(".")[1];
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64)
+              .split("")
+              .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+              .join("")
+          );
+          return JSON.parse(jsonPayload);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function handleGoogleCredential(response) {
+        const payload = parseJwt(response.credential);
+        if (!payload || !payload.email) return;
+
+        googleAuthState = {
+          verified: true,
+          email: payload.email.trim().toLowerCase(),
+          name: (payload.name || "").trim(),
+          picture: payload.picture || "",
+          idToken: response.credential
+        };
+
+        const emailInput = document.getElementById("email");
+        const namaInput = document.getElementById("nama");
+
+        emailInput.value = googleAuthState.email;
+        emailInput.readOnly = true;
+        emailInput.dispatchEvent(new Event("input", { bubbles: true }));
+
+        if (!namaInput.value.trim() && googleAuthState.name) {
+          namaInput.value = googleAuthState.name;
+          namaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+
+        document.getElementById("google-user-name").textContent = googleAuthState.name || "Akun Google Terverifikasi";
+        document.getElementById("google-user-email").textContent = googleAuthState.email;
+        if (googleAuthState.picture) {
+          document.getElementById("google-avatar").src = googleAuthState.picture;
+        }
+        document.getElementById("google-verified-box").hidden = false;
+        document.getElementById("google-signin-slot").hidden = true;
+        updateLiveSummary();
+      }
+
+      document.getElementById("google-reset-btn").addEventListener("click", () => {
+        googleAuthState = { verified: false, email: "", name: "", picture: "", idToken: "" };
+        const emailInput = document.getElementById("email");
+        emailInput.readOnly = false;
+        emailInput.value = "";
+        emailInput.focus();
+        document.getElementById("google-verified-box").hidden = true;
+        document.getElementById("google-signin-slot").hidden = false;
+        if (window.google?.accounts?.id) {
+          window.google.accounts.id.disableAutoSelect();
+        }
+        updateLiveSummary();
+      });
+
+      function initGoogleSignIn() {
+        const slot = document.getElementById("google-signin-slot");
+        const helper = document.getElementById("google-helper-text");
+        if (!HAS_GOOGLE) {
+          helper.textContent = "Tombol Masuk Google otomatis aktif setelah GOOGLE_CLIENT_ID diisi di config.js. Sementara ini silakan ketik alamat Gmail Anda secara manual.";
+          slot.hidden = true;
+          return;
+        }
+
+        let tries = 0;
+        const timer = setInterval(() => {
+          tries += 1;
+          if (window.google?.accounts?.id) {
+            clearInterval(timer);
+            window.google.accounts.id.initialize({
+              client_id: CFG.GOOGLE_CLIENT_ID.trim(),
+              callback: handleGoogleCredential
+            });
+            window.google.accounts.id.renderButton(slot, {
+              theme: "outline",
+              size: "large",
+              shape: "pill",
+              text: "continue_with",
+              locale: "id"
+            });
+          } else if (tries >= 30) {
+            clearInterval(timer);
+            helper.textContent = "Layanan tombol Google belum termuat. Anda tetap dapat mengisi alamat Gmail langsung di bawah.";
+          }
+        }, 250);
+      }
+
+      /* ===================================================================
+         6. Live Summary, Character Counter & Whitespace Validation
+         =================================================================== */
+      const betaForm = document.getElementById("betaForm");
+      const alasanInput = document.getElementById("alasan");
+      const alasanCounter = document.getElementById("alasan-counter");
+
+      function validateAlasanTrimmed() {
+        const trimmedLen = alasanInput.value.trim().length;
+        alasanCounter.textContent = trimmedLen >= 20 ? `${trimmedLen} / 800` : `${trimmedLen} / 20 min`;
+        if (alasanInput.value.length > 0 && trimmedLen < 20) {
+          alasanInput.setCustomValidity("Tuliskan alasan minimal 20 karakter (tidak hanya spasi).");
+        } else {
+          alasanInput.setCustomValidity("");
+        }
+      }
+
+      alasanInput.addEventListener("input", () => {
+        validateAlasanTrimmed();
+        updateLiveSummary();
+      });
+
+      function getCheckedValue(name) {
+        const checked = betaForm.querySelector(`input[name="${name}"]:checked`);
+        return checked ? checked.value : "";
+      }
+
+      function getCheckedList(name) {
+        return [...betaForm.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+      }
+
+      function setSummaryField(id, val, emptyText) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (val) {
+          el.textContent = val;
+          el.classList.remove("is-empty");
+        } else {
+          el.textContent = emptyText;
+          el.classList.add("is-empty");
+        }
+      }
+
+      function updateLiveSummary() {
+        const namaEl = document.getElementById("nama");
+        const emailEl = document.getElementById("email");
+        const persetujuanEl = document.getElementById("persetujuan");
+
+        const sumber = getCheckedValue("sumber");
+        const perangkat = getCheckedValue("perangkat");
+        const komitmen = getCheckedValue("komitmen");
+
+        const step1Ok = namaEl.value.trim().length >= 2 && emailEl.validity.valid;
+        const step2Ok = Boolean(sumber && perangkat);
+        const step3Ok = alasanInput.value.trim().length >= 20;
+        const step4Ok = Boolean(komitmen && persetujuanEl.checked);
+
+        const doneCount = [step1Ok, step2Ok, step3Ok, step4Ok].filter(Boolean).length;
+        const pct = Math.round((doneCount / 4) * 100);
+
+        document.getElementById("summary-progress-text").textContent = `${doneCount}/4 siap`;
+        document.getElementById("summary-progress-bar").style.width = `${pct}%`;
+        document.getElementById("mobile-progress-text").textContent = `${doneCount}/4 bagian`;
+
+        [step1Ok, step2Ok, step3Ok, step4Ok].forEach((ok, idx) => {
+          const badge = document.getElementById(`step-badge-${idx + 1}`);
+          if (badge) badge.classList.toggle("is-complete", ok);
+        });
+
+        setSummaryField("sum-email", emailEl.value.trim(), "Belum diisi");
+        setSummaryField("sum-sumber", sumber, "Belum dipilih");
+        setSummaryField("sum-perangkat", perangkat, "Belum dipilih");
+        setSummaryField("sum-komitmen", komitmen ? komitmen.split(",")[0] : "", "Belum dipilih");
+      }
+
+      betaForm.addEventListener("input", updateLiveSummary);
+      betaForm.addEventListener("change", updateLiveSummary);
+
+      /* ===================================================================
+         7. Form Submission (Google Apps Script + Optional Netlify Backup)
+         =================================================================== */
+      const submitBtn = document.getElementById("submitBtn");
+      const submitBtnLabel = document.getElementById("submitBtnLabel");
+      const formFeedback = document.getElementById("form-feedback");
+
+      function showFormFeedback(type, message) {
+        formFeedback.className = `banner is-${type}`;
+        formFeedback.textContent = message;
+        formFeedback.hidden = false;
+      }
+
+      function clearFormFeedback() {
+        formFeedback.hidden = true;
+        formFeedback.textContent = "";
+      }
+
+      function setSubmitting(loading) {
+        submitBtn.disabled = loading || !remoteConfig.open;
+        if (loading) {
+          submitBtnLabel.innerHTML =
+            '<svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg> Mengirim pendaftaran...';
+        } else {
+          submitBtnLabel.textContent = remoteConfig.open
+            ? "Kirim Pendaftaran Closed Beta"
+            : "Pendaftaran Gelombang Ini Ditutup";
+        }
+      }
+
+      async function sendNetlifyBackup(payload) {
+        if (!CFG.ENABLE_NETLIFY_BACKUP) return false;
+        if (location.protocol === "file:") return false;
+        const params = new URLSearchParams();
+        params.append("form-name", "tipsyn-closed-beta");
+        Object.entries(payload).forEach(([k, v]) => {
+          if (k === "id_token" || k === "action") return;
+          params.append(k, Array.isArray(v) ? v.join(", ") : String(v ?? ""));
+        });
+        const res = await fetch("/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+        return res.ok;
+      }
+
+      function openSuccessDialog(info) {
+        document.getElementById("success-reg-id").textContent = info.reg_id || "TERCATAT";
+        document.getElementById("success-email").textContent = info.email || "-";
+        document.getElementById("success-status-text").textContent = info.statusLabel || "Menunggu peninjauan";
+        document.getElementById("success-lead").textContent =
+          info.lead || "Data pendaftaran Anda sudah tercatat untuk peninjauan Closed Beta Tipsyn.";
+        successDialog.showModal();
+      }
+
+      document.getElementById("copy-reg-btn").addEventListener("click", async () => {
+        const regText = document.getElementById("success-reg-id").textContent.trim();
+        const btn = document.getElementById("copy-reg-btn");
+        try {
+          await navigator.clipboard.writeText(regText);
+          btn.textContent = "Tersalin";
+          setTimeout(() => { btn.textContent = "Salin ID"; }, 1800);
+        } catch (e) {
+          btn.textContent = "Gagal salin";
+          setTimeout(() => { btn.textContent = "Salin ID"; }, 1800);
+        }
+      });
+
+      document.getElementById("open-status-after-submit").addEventListener("click", () => {
+        const emailVal = document.getElementById("success-email").textContent.trim();
+        successDialog.close();
+        openStatusDialog(emailVal !== "-" ? emailVal : "");
+      });
+
+      betaForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearFormFeedback();
+        validateAlasanTrimmed();
+
+        if (!betaForm.checkValidity()) {
+          betaForm.reportValidity();
+          const firstInvalid = betaForm.querySelector(":invalid");
+          if (firstInvalid) firstInvalid.focus();
+          return;
+        }
+
+        if (!remoteConfig.open) {
+          showFormFeedback("warn", "Pendaftaran untuk gelombang ini sedang ditutup.");
+          return;
+        }
+
+        const emailClean = document.getElementById("email").value.trim().toLowerCase();
+        const payload = {
+          action: "registerBeta",
+          nama: document.getElementById("nama").value.trim(),
+          email: emailClean,
+          google_verified: googleAuthState.verified && googleAuthState.email === emailClean,
+          id_token: googleAuthState.verified && googleAuthState.email === emailClean ? googleAuthState.idToken : "",
+          kontak: document.getElementById("kontak").value.trim(),
+          sumber: getCheckedValue("sumber"),
+          sumber_detail: document.getElementById("sumber_detail").value.trim(),
+          perangkat: getCheckedValue("perangkat"),
+          moda: getCheckedList("moda").join("; "),
+          alasan: alasanInput.value.trim(),
+          fitur_minat: getCheckedList("fitur_minat").join("; "),
+          komitmen: getCheckedValue("komitmen"),
+          catatan_awal: document.getElementById("catatan_awal").value.trim(),
+          batch: remoteConfig.batch
+        };
+
+        setSubmitting(true);
+
+        try {
+          if (HAS_SCRIPT) {
+            const response = await fetch(CFG.SCRIPT_URL.trim(), {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload),
+              redirect: "follow"
+            });
+
+            const result = await response.json();
+            if (!result || result.result !== "success") {
+              throw new Error(result?.message || "Server pendaftaran tidak dapat memproses data saat ini.");
+            }
+
+            // Optional silent backup to Netlify Forms when hosted on Netlify
+            sendNetlifyBackup(payload).catch(() => {});
+
+            const statusMap = {
+              acc: "Disetujui (ACC) — sudah dapat login di Tipsyn",
+              pending: "Menunggu peninjauan admin",
+              ditolak: "Belum disetujui pada gelombang ini"
+            };
+
+            openSuccessDialog({
+              reg_id: result.reg_id,
+              email: emailClean,
+              statusLabel: statusMap[result.status] || "Menunggu peninjauan admin",
+              lead: result.duplicate
+                ? "Email ini sudah terdaftar sebelumnya. Kami menampilkan nomor pendaftaran Anda agar tidak terjadi data ganda."
+                : "Data pendaftaran Anda berhasil disimpan ke Spreadsheet untuk proses peninjauan."
+            });
+
+            if (!result.duplicate) {
+              betaForm.reset();
+              if (googleAuthState.verified) {
+                document.getElementById("email").value = googleAuthState.email;
+                document.getElementById("nama").value = googleAuthState.name;
+              }
+              validateAlasanTrimmed();
+              updateLiveSummary();
+              fetchRemoteConfig();
+            }
+          } else {
+            // Fallback when SCRIPT_URL is not configured yet
+            const backedUp = await sendNetlifyBackup(payload).catch(() => false);
+            if (backedUp) {
+              openSuccessDialog({
+                reg_id: "NETLIFY-BACKUP",
+                email: emailClean,
+                statusLabel: "Terkirim via Netlify Forms (menunggu sinkronisasi)",
+                lead: "Pendaftaran berhasil dikirim melalui Netlify Forms. Lengkapi SCRIPT_URL di config.js agar langsung masuk ke Google Sheets."
+              });
+              betaForm.reset();
+              validateAlasanTrimmed();
+              updateLiveSummary();
+            } else {
+              showFormFeedback(
+                "warn",
+                "SCRIPT_URL di config.js belum diatur ke URL Web App Google Apps Script. Ikuti PANDUAN_SPREADSHEET_DAN_SERVER.md untuk mengaktifkan pengiriman ke Spreadsheet."
+              );
+            }
+          }
+        } catch (err) {
+          showFormFeedback("error", err.message || "Gagal mengirim pendaftaran. Periksa koneksi internet Anda lalu coba lagi.");
+        } finally {
+          setSubmitting(false);
+        }
+      });
+
+      /* ===================================================================
+         8. Check Status ACC Dialog Logic
+         =================================================================== */
+      const statusForm = document.getElementById("statusForm");
+      const statusResult = document.getElementById("status-result");
+      const checkStatusBtn = document.getElementById("checkStatusBtn");
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      statusForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!statusForm.checkValidity()) {
+          statusForm.reportValidity();
+          return;
+        }
+
+        const emailQuery = document.getElementById("check-email").value.trim().toLowerCase();
+        statusResult.hidden = false;
+
+        if (!HAS_SCRIPT) {
+          statusResult.innerHTML =
+            '<p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Cek status otomatis aktif setelah <code>SCRIPT_URL</code> diisi di <code>config.js</code>.</p>';
+          return;
+        }
+
+        checkStatusBtn.disabled = true;
+        checkStatusBtn.textContent = "Memeriksa...";
+        statusResult.innerHTML = '<p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Mencari status pendaftaran...</p>';
+
+        try {
+          const url = new URL(CFG.SCRIPT_URL.trim());
+          url.searchParams.set("action", "checkStatus");
+          url.searchParams.set("email", emailQuery);
+          url.searchParams.set("t", String(Date.now()));
+
+          const res = await fetch(url.toString(), { method: "GET", redirect: "follow" });
+          const data = await res.json();
+
+          if (!data || data.result !== "success") {
+            throw new Error(data?.message || "Gagal memeriksa status.");
+          }
+
+          if (!data.found) {
+            statusResult.innerHTML = `
+              <span class="status-badge is-rejected">Belum Terdaftar</span>
+              <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">
+                Alamat <strong>${escapeHtml(emailQuery)}</strong> belum ditemukan pada daftar pendaftar Closed Beta.
+              </p>
+            `;
+            return;
+          }
+
+          const rawStatus = String(data.status || "pending").toLowerCase();
+          let badgeClass = "is-pending";
+          let badgeLabel = "Menunggu Peninjauan";
+          let extraCta = "";
+
+          function normalizeApkUrl(rawUrl) {
+            const u = String(rawUrl || "").trim();
+            if (!u || !/^https?:\/\//i.test(u)) return "";
+            const gdMatch = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+            if (gdMatch && gdMatch[1]) {
+              return `https://drive.google.com/uc?export=download&id=${gdMatch[1]}`;
+            }
+            const gdOpen = u.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/i);
+            if (gdOpen && gdOpen[1]) {
+              return `https://drive.google.com/uc?export=download&id=${gdOpen[1]}`;
+            }
+            return u;
+          }
+
+          if (rawStatus === "acc" || rawStatus === "approved") {
+            badgeClass = "is-acc";
+            badgeLabel = "Disetujui (ACC)";
+            const webBtn = isConfiguredUrl(CFG.APP_URL)
+              ? `<a href="${escapeHtml(CFG.APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="text-decoration:none;flex:1 1 190px;justify-content:center;">Buka Web Dashboard</a>`
+              : "";
+            const apkHref = normalizeApkUrl(data.apk_download_url || CFG.APK_DOWNLOAD_URL || "");
+            const apkVer = escapeHtml(data.apk_version || CFG.APK_VERSION_LABEL || "Tipsyn Android (.APK)");
+            const apkBtn = apkHref
+              ? `<a href="${escapeHtml(apkHref)}" target="_blank" rel="noopener noreferrer" download class="btn-tonal" style="text-decoration:none;flex:1 1 190px;justify-content:center;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;background:var(--accent-soft, #dce8ff);color:var(--accent, #0057b8);border:1px solid var(--border-subtle, rgba(0,87,184,0.28));">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/></svg>
+                  Unduh APK Android
+                </a>`
+              : "";
+            const apkHint = apkHref
+              ? `<p style="margin:6px 0 0;font-size:12.5px;color:var(--text-secondary);">${apkVer} · Setelah terpasang di ponsel Android, buka aplikasi lalu masuk dengan email Google yang sama.</p>`
+              : `<p style="margin:6px 0 0;font-size:12.5px;color:var(--text-secondary);">Tautan unduh langsung APK Android akan tampil otomatis di sini setelah admin mengisi <code>APK_DOWNLOAD_URL</code> di <code>config.js</code>.</p>`;
+
+            extraCta = `
+              <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+                ${webBtn}
+                ${apkBtn}
+              </div>
+              ${apkHint}
+            `;
+          } else if (rawStatus === "ditolak" || rawStatus === "rejected") {
+            badgeClass = "is-rejected";
+            badgeLabel = "Belum Disetujui";
+          }
+
+          const noteHtml = data.catatan_admin
+            ? `<div><dt>Catatan admin</dt><dd>${escapeHtml(data.catatan_admin)}</dd></div>`
+            : "";
+
+          statusResult.innerHTML = `
+            <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+            <dl class="status-kv">
+              <div><dt>ID Pendaftaran</dt><dd class="tabular-nums">${escapeHtml(data.reg_id || "-")}</dd></div>
+              <div><dt>Email</dt><dd>${escapeHtml(emailQuery)}</dd></div>
+              <div><dt>Waktu daftar</dt><dd>${escapeHtml(data.timestamp || "-")}</dd></div>
+              ${noteHtml}
+            </dl>
+            ${extraCta}
+          `;
+        } catch (err) {
+          statusResult.innerHTML = `<p style="margin:0;font-size:13.5px;color:var(--err-text);">${escapeHtml(err.message || "Gagal menghubungi server status.")}</p>`;
+        } finally {
+          checkStatusBtn.disabled = false;
+          checkStatusBtn.textContent = "Periksa Status";
+        }
+      });
+
+      /* ===================================================================
+         9. Init & URL Deep-Link (?cek=1&email=...)
+         =================================================================== */
+      renderStaticConfig();
+      validateAlasanTrimmed();
+      updateLiveSummary();
+      initGoogleSignIn();
+      fetchRemoteConfig();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("cek") === "1" || params.get("status")) {
+        const prefill = params.get("email") || params.get("status") || "";
+        openStatusDialog(prefill.includes("@") ? prefill : "");
+      }
+    })();
+  </script>
+</body>
+</html>
